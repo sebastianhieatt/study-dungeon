@@ -3,7 +3,7 @@
   const WINGS = [];
   const FLOORS = [];
   const QUESTIONS = {};
-  const TOPICS = {}; // 'floor/Topic name' -> { key, floor, name, questions }
+  const TOPICS = {}; // 'floor/Topic name' -> { key, floor, name, questions, combos }
 
   // ---- Content helpers, used by content/*.js ----
 
@@ -14,11 +14,11 @@
     return (h >>> 0).toString(36);
   }
   function wing(id, name, blurb) {
-    WINGS.push({ id, name, blurb, floors: [] });
+    WINGS.push({ id, name, blurb, floors: [], combos: [] });
   }
   function floor(id, name, needs) {
     const w = WINGS[WINGS.length - 1];
-    const f = { id, name, wing: w.id, needs: needs || [], topics: [], questions: [] };
+    const f = { id, name, wing: w.id, needs: needs || [], topics: [], questions: [], combos: [] };
     w.floors.push(f);
     FLOORS.push(f);
   }
@@ -27,7 +27,7 @@
     const f = FLOORS[FLOORS.length - 1];
     f.topics.push({ name, why, rework: rework || '' });
     const key = f.id + '/' + name;
-    cursor = TOPICS[key] = { key, floor: f.id, name, questions: [] };
+    cursor = TOPICS[key] = { key, floor: f.id, name, questions: [], combos: [] };
   }
   let cursor = null;
   // Adds the next questions to a topic that already exists.
@@ -35,12 +35,44 @@
     cursor = TOPICS[floorId + '/' + name];
     if (!cursor) throw new Error(`No topic "${name}" on floor ${floorId}`);
   }
+  // The next question joins several topics, given as 'floor/Start of the topic name'.
+  // Such questions are for bosses and deep endless rooms, so they stay out of f.questions.
+  function combo(names) {
+    const keys = names.map((n) => {
+      const found = Object.keys(TOPICS).filter((k) => k.startsWith(n));
+      const exact = found.length === 1 ? found : found.filter((k) => k === n);
+      if (exact.length !== 1) throw new Error(`"${n}" matches ${found.length} topics`);
+      return exact[0];
+    });
+    cursor = { keys };
+  }
+  function addCombo(q) {
+    const topics = cursor.keys.map((k) => TOPICS[k]);
+    const floors = [...new Set(topics.map((t) => t.floor))].map(floorById);
+    q.combo = true;
+    q.keys = cursor.keys;
+    q.key = q.keys[0];
+    q.floor = floors[0].id;
+    q.wing = floors[0].wing;
+    if (new Set(q.keys).size < 2 || floors.some((f) => f.wing !== q.wing)) throw new Error('Bad combination: ' + q.q);
+    q.id = 'combo/' + fingerprint(q);
+    if (QUESTIONS[q.id]) throw new Error('Duplicate question: ' + q.q);
+    QUESTIONS[q.id] = q;
+    // Questions across floors belong to the wing and open its final boss.
+    (floors.length > 1 ? WINGS.find((w) => w.id === q.wing) : floors[0]).combos.push(q);
+    topics.forEach((t) => t.combos.push(q));
+    cursor = null;
+  }
+  const fingerprint = (q) => hash([q.type, q.q, q.code || '', q.right || '', (q.steps || []).join()].join('|'));
   function add(q) {
+    if (cursor.keys) return addCombo(q);
     const f = floorById(cursor.floor);
     q.floor = f.id;
     q.key = cursor.key;
     q.topic = f.topics.findIndex((t) => t.name === cursor.name);
-    q.id = f.id + '/' + hash([q.type, q.q, q.code || '', q.right || '', (q.steps || []).join()].join('|'));
+    q.keys = [q.key];
+    q.wing = f.wing;
+    q.id = f.id + '/' + fingerprint(q);
     if (QUESTIONS[q.id]) throw new Error('Duplicate question: ' + q.q);
     QUESTIONS[q.id] = q;
     f.questions.push(q);
@@ -69,7 +101,17 @@
 
   // ---- Progress ----
   const MONSTERS = 7;
-  const BOSS_HITS = 3;
+  const BOSS_HP = 3;
+  const FINAL_HP = 6;
+  // One boss per wing. Its small form guards the floors, its full form is the final boss.
+  const BOSSES = {
+    cs1: { name: 'The Dangling Pointer', move: 'regrow', text: 'Regrow: a miss heals it by 1.' },
+    cs2: { name: 'The Collider', move: 'scramble', text: 'Scramble: scrolls do not work here.' },
+    webdev: { name: 'The Injector', move: 'steal', text: 'Steal: a miss also costs you 15 gold.' },
+    design: { name: 'The Overrider', move: 'armour', text: 'Armour: your first hit only breaks its armour.' },
+    fluid: { name: 'The Vortex', move: 'momentum', text: 'Momentum: every second right answer in a row hits for 2. Shields are washed away.' },
+    build: { name: 'The Overheater', move: 'overheat', text: 'Overheat: below half health, a miss costs 2 hearts.' },
+  };
   const SHOP = {
     potion: { name: 'Potion', price: 30, text: 'Restores one heart during a fight.' },
     scroll: { name: '50/50 scroll', price: 25, text: 'Burns away two wrong options. Works on multiple choice and code output.' },
@@ -86,7 +128,7 @@
   // parked: the dungeon run set aside while practising.
   const newState = () => ({
     xp: 0, gold: 0, items: { potion: 1, scroll: 1, shield: 0 }, seen: {}, topics: {}, clears: {}, tick: 0,
-    run: null, parked: null, best: 0, wings: null,
+    run: null, parked: null, best: 0, wings: null, crowns: {},
   });
 
   // Turns saved data into a usable state, including saves from before topics were tracked.
@@ -111,6 +153,13 @@
       run.trouble = run.trouble || {};
       // A content update may have removed the question a saved run was on.
       if (run.over || !QUESTIONS[run.current] || (run.mode === 'floor' && !floorById(run.floor))) state.run = null;
+      // Saves from before bosses had health counted hits instead.
+      else if (run.boss === undefined) {
+        const hits = run.mode === 'floor' ? run.hits - MONSTERS : run.bossHits;
+        const fighting = run.mode === 'floor' ? hits >= 0 : atBossRoom(run);
+        run.boss = fighting ? { ...newBoss(QUESTIONS[run.current].wing, BOSS_HP), hp: BOSS_HP - hits, met: true } : null;
+        delete run.bossHits;
+      }
     }
     return state;
   }
@@ -127,6 +176,8 @@
     return i === 0 || !!state.clears[list[i - 1].id];
   }
 
+  const finalOpen = (state, wingId) => WINGS.find((w) => w.id === wingId).floors.every((f) => state.clears[f.id]);
+
   function buy(state, item) {
     const s = SHOP[item];
     if (state.gold < s.price || state.items[item] >= MAX_ITEMS) return false;
@@ -135,11 +186,11 @@
     return true;
   }
 
-  // ---- Runs: 'floor', 'endless' or 'practice' ----
+  // ---- Runs: 'floor', 'endless', 'final' or 'practice' ----
   function begin(state, fields, rng) {
     state.run = Object.assign({
       hearts: maxHearts(state.xp), hits: 0, misses: 0, streak: 0, shield: false, burnt: null,
-      used: [], current: null, gold: 0, xp: 0, startLevel: level(state.xp), over: null, trouble: {}, sinceReview: 2,
+      used: [], current: null, gold: 0, xp: 0, startLevel: level(state.xp), over: null, trouble: {}, sinceReview: 2, boss: null,
     }, fields);
     nextQuestion(state, rng);
     return state.run;
@@ -147,8 +198,10 @@
   const startRun = (state, floorId, rng) => begin(state, { mode: 'floor', floor: floorId }, rng);
   function startEndless(state, wings, rng) {
     state.wings = wings;
-    return begin(state, { mode: 'endless', wings, depth: 0, bossHits: 0, oldBest: state.best }, rng);
+    return begin(state, { mode: 'endless', wings, depth: 0, oldBest: state.best }, rng);
   }
+  const startFinal = (state, wingId, rng) =>
+    begin(state, { mode: 'final', wing: wingId, boss: newBoss(wingId, FINAL_HP) }, rng);
   function startPractice(state, key, rng) {
     const parked = state.run;
     begin(state, { mode: 'practice', key }, rng);
@@ -163,8 +216,38 @@
 
   function poolOf(run) {
     if (run.mode === 'practice') return TOPICS[run.key].questions;
-    if (run.mode === 'endless') return FLOORS.filter((f) => run.wings.includes(f.wing)).flatMap((f) => f.questions);
-    return floorById(run.floor).questions;
+    if (run.mode === 'floor') return floorById(run.floor).questions;
+    const wings = run.boss ? [run.boss.wing] : run.wings;
+    return FLOORS.filter((f) => wings.includes(f.wing)).flatMap((f) => f.questions);
+  }
+
+  // ---- Bosses ----
+  // chain counts right answers in a row against this boss. met: its intro has been shown.
+  const newBoss = (wingId, hp) =>
+    ({ wing: wingId, hp, max: hp, armour: BOSSES[wingId].move === 'armour', chain: 0, met: false });
+  const atBossRoom = (run) => run.mode === 'endless' && (run.depth + 1) % ROOMS_PER_BOSS === 0;
+  function enterBoss(run, rng) {
+    if (run.boss) return;
+    if (run.mode === 'floor' && run.hits >= MONSTERS) run.boss = newBoss(floorById(run.floor).wing, BOSS_HP);
+    if (atBossRoom(run)) run.boss = newBoss(run.wings[Math.floor(rng() * run.wings.length)], BOSS_HP);
+  }
+  const moveOf = (run) => (run.boss ? BOSSES[run.boss.wing].move : null);
+  // Combined questions this room can ask: always for a boss, sometimes in deep endless rooms.
+  function comboPool(run, rng) {
+    const unused = (list) => list.filter((q) => !run.used.includes(q.id));
+    const ofWing = (id) => {
+      const w = WINGS.find((x) => x.id === id);
+      return [...w.combos, ...w.floors.flatMap((f) => f.combos)];
+    };
+    if (run.boss) {
+      if (run.mode === 'floor') return unused(floorById(run.floor).combos);
+      if (run.mode === 'endless') return unused(ofWing(run.boss.wing));
+      const wide = unused(WINGS.find((w) => w.id === run.wing).combos);
+      return wide.length ? wide : unused(ofWing(run.wing));
+    }
+    if (run.mode !== 'endless' || run.depth < ROOMS_PER_BOSS) return [];
+    const chance = Math.min(0.4, 0.1 * Math.floor(run.depth / ROOMS_PER_BOSS));
+    return rng() < chance ? unused(run.wings.flatMap(ofWing)) : [];
   }
 
   // ---- Choosing the next question ----
@@ -184,6 +267,22 @@
     rng = rng || Math.random;
     const pick = (list) => list[Math.floor(rng() * list.length)];
     const run = state.run;
+    const last = QUESTIONS[run.current];
+    const age = (q) => (state.seen[q.id] ? state.seen[q.id].last : 0);
+    const use = (q) => {
+      run.current = q.id;
+      run.burnt = null;
+      run.used = [...run.used, q.id].slice(-Object.keys(QUESTIONS).length);
+      return q;
+    };
+    enterBoss(run, rng);
+    const combos = comboPool(run, rng);
+    if (combos.length) {
+      const list = prefer(combos, (q) => !last || !q.keys.some((k) => last.keys.includes(k)));
+      const oldest = Math.min(...list.map(age));
+      run.sinceReview++;
+      return use(pick(list.filter((q) => age(q) === oldest)));
+    }
     const all = poolOf(run);
     const now = state.tick + 1;
     // Held back: anything met in the last few questions, in this run or an earlier one.
@@ -191,12 +290,11 @@
     const rested = prefer(prefer(all, (q) => q.id !== run.current),
       (q) => !held.has(q.id) && (!state.seen[q.id] || now - state.seen[q.id].last > HOLD));
     // Apart from reviews, nothing repeats until half the pool has been used.
-    const recent = new Set(run.used.slice(-Math.max(HOLD, Math.ceil(all.length / 2))));
+    const recent = new Set(run.used.filter((id) => QUESTIONS[id] && !QUESTIONS[id].combo).slice(-Math.max(HOLD, Math.ceil(all.length / 2))));
     let pool = prefer(rested, (q) => !recent.has(q.id));
 
     const rec = (key) => state.topics[key] || { heat: 0, due: 0, last: 0 };
-    const last = QUESTIONS[run.current];
-    const topicsIn = (list) => prefer([...new Set(list.map((q) => q.key))], (key) => !last || key !== last.key);
+    const topicsIn = (list) => prefer([...new Set(list.map((q) => q.key))], (key) => !last || !last.keys.includes(key));
     const due = run.sinceReview < 2 ? [] : topicsIn(rested).filter((key) => rec(key).heat > 0 && rec(key).due <= now);
     const heat = due.reduce((sum, key) => sum + rec(key).heat, 0);
     let key;
@@ -213,29 +311,27 @@
 
     // Inside the topic: unseen first, then least recently seen.
     const list = pool.filter((q) => q.key === key);
-    const age = (q) => (state.seen[q.id] ? state.seen[q.id].last : 0);
     const oldest = Math.min(...list.map(age));
-    const q = pick(list.filter((x) => age(x) === oldest));
-    run.current = q.id;
-    run.burnt = null;
-    run.used = [...run.used, q.id].slice(-Math.max(HOLD, all.length));
-    return q;
+    return use(pick(list.filter((q) => age(q) === oldest)));
   }
 
-  const inBoss = (run) => run.mode === 'endless' ? (run.depth + 1) % ROOMS_PER_BOSS === 0
-    : run.mode === 'floor' && run.hits >= MONSTERS;
+  const inBoss = (run) => !!run.boss;
 
   // Files a result under its question and topic. result: C clean, H helped, W wrong.
   function record(state, q, result, rng) {
     const now = ++state.tick;
     state.seen[q.id] = { last: now, missed: result === 'W' };
     if (result === 'H') state.seen[q.id].helped = true;
-    const t = topicRecord(state, q.key);
-    t.log = (t.log + result).slice(-LOG);
-    t.last = now;
-    t.heat = result === 'C' ? Math.max(0, t.heat - 1) : Math.min(6, t.heat + (result === 'W' ? 3 : 2));
-    t.due = now + HEAT_WAIT + Math.floor((rng || Math.random)() * 4);
-    if (result !== 'C') state.run.trouble[q.key] = (state.run.trouble[q.key] || 0) + 1;
+    // A miss on a combined question counts for each topic, but less, since only one may be the problem.
+    const rise = (result === 'W' ? 3 : 2) - (q.combo ? 1 : 0);
+    for (const key of q.keys) {
+      const t = topicRecord(state, key);
+      t.log = (t.log + result).slice(-LOG);
+      t.last = now;
+      t.heat = result === 'C' ? Math.max(0, t.heat - 1) : Math.min(6, t.heat + rise);
+      t.due = now + HEAT_WAIT + Math.floor((rng || Math.random)() * 4);
+      if (result !== 'C') state.run.trouble[key] = (state.run.trouble[key] || 0) + 1;
+    }
   }
 
   // Applies an answer and returns what happened. The caller then calls nextQuestion unless run.over.
@@ -244,7 +340,8 @@
     const q = QUESTIONS[run.current];
     const right = grade(q, given);
     const helped = right && !!run.burnt;
-    const res = { right, helped, crit: false, gold: 0, xp: 0, blocked: false, healed: false, bossDown: false, over: null };
+    const res = { right, helped, crit: false, gold: 0, xp: 0, blocked: false, healed: false, bossDown: false, over: null,
+      damage: 0, armourBroken: false, stolen: 0, regrown: false, hurt: 0 };
     record(state, q, !right ? 'W' : helped ? 'H' : 'C', rng);
     if (right) {
       run.hits++;
@@ -259,14 +356,11 @@
     } else if (right) {
       res.crit = run.streak % 3 === 0;
       res.gold = res.crit ? 15 : 5;
-      res.xp = 10;
-      if (run.mode === 'endless') clearRoom(state, res);
-      else if (run.hits >= MONSTERS + BOSS_HITS) clearFloor(state, res);
-    } else if (run.shield) {
-      run.shield = false;
-      res.blocked = true;
-    } else if (--run.hearts <= 0) {
-      res.over = run.over = 'lost';
+      res.xp = q.combo ? 15 : 10;
+      if (run.boss) hitBoss(state, res);
+      else if (run.mode === 'endless') clearRoom(state);
+    } else {
+      miss(state, res);
     }
     state.gold += res.gold;
     state.xp += res.xp;
@@ -274,20 +368,63 @@
     run.xp += res.xp;
     return res;
   }
-  function clearRoom(state, res) {
+  function hitBoss(state, res) {
     const run = state.run;
-    if (inBoss(run)) {
-      if (++run.bossHits < BOSS_HITS) return;
-      run.bossHits = 0;
-      res.bossDown = true;
-      res.gold += 30;
-      if (run.hearts < maxHearts(state.xp)) {
-        run.hearts++;
-        res.healed = true;
-      }
+    const b = run.boss;
+    b.chain++;
+    if (b.armour) {
+      b.armour = false;
+      res.armourBroken = true;
+      return;
     }
-    run.depth++;
-    state.best = Math.max(state.best, run.depth);
+    res.damage = Math.min(b.hp, moveOf(run) === 'momentum' && b.chain % 2 === 0 ? 2 : 1);
+    b.hp -= res.damage;
+    if (b.hp > 0) return;
+    res.bossDown = true;
+    if (run.mode === 'floor') return clearFloor(state, res);
+    if (run.mode === 'final') return clearFinal(state, res);
+    run.boss = null;
+    res.gold += 30;
+    if (run.hearts < maxHearts(state.xp)) {
+      run.hearts++;
+      res.healed = true;
+    }
+    clearRoom(state);
+  }
+  function miss(state, res) {
+    const run = state.run;
+    const b = run.boss;
+    const move = moveOf(run);
+    if (b) b.chain = 0;
+    const shield = run.shield;
+    run.shield = false;
+    if (shield && move !== 'momentum') {
+      res.blocked = true;
+      return;
+    }
+    res.hurt = move === 'overheat' && b.hp < b.max / 2 ? 2 : 1;
+    run.hearts = Math.max(0, run.hearts - res.hurt);
+    if (move === 'steal') {
+      res.stolen = Math.min(15, state.gold);
+      state.gold -= res.stolen;
+    }
+    if (move === 'regrow' && b.hp < b.max) {
+      b.hp++;
+      res.regrown = true;
+    }
+    if (!run.hearts) res.over = run.over = 'lost';
+  }
+  function clearRoom(state) {
+    state.run.depth++;
+    state.best = Math.max(state.best, state.run.depth);
+  }
+  function clearFinal(state, res) {
+    const run = state.run;
+    const first = !state.crowns[run.wing];
+    res.gold += first ? 100 : 20;
+    res.xp += first ? 100 : 20;
+    state.crowns[run.wing] = (state.crowns[run.wing] || 0) + 1;
+    res.over = run.over = 'won';
   }
   function clearFloor(state, res) {
     const run = state.run;
@@ -335,7 +472,7 @@
     return true;
   }
   function useShield(state) {
-    if (!state.items.shield || state.run.shield) return false;
+    if (!state.items.shield || state.run.shield || moveOf(state.run) === 'momentum') return false;
     state.items.shield--;
     return (state.run.shield = true);
   }
@@ -343,7 +480,7 @@
   function useScroll(state, rng) {
     const run = state.run;
     const q = QUESTIONS[run.current];
-    if (!state.items.scroll || run.burnt || !['mc', 'out'].includes(q.type)) return null;
+    if (!state.items.scroll || run.burnt || moveOf(run) === 'scramble' || !['mc', 'out'].includes(q.type)) return null;
     state.items.scroll--;
     return (run.burnt = shuffle(q.options.filter((o) => o !== q.right), rng).slice(0, 2));
   }
@@ -357,11 +494,11 @@
     return a;
   }
 
-  Object.assign(root, { wing, floor, topic, at, mc, tf, out, bug, order, match });
+  Object.assign(root, { wing, floor, topic, at, combo, mc, tf, out, bug, order, match });
   root.Game = {
-    WINGS, FLOORS, QUESTIONS, TOPICS, MONSTERS, BOSS_HITS, ROOMS_PER_BOSS, PRACTICE, SHOP, MAX_ITEMS,
-    grade, newState, restore, xpFor, level, maxHearts, floorById, unlocked, buy,
-    startRun, startEndless, startPractice, endRun, nextQuestion, inBoss, answer, struggled, campReport,
+    WINGS, FLOORS, QUESTIONS, TOPICS, MONSTERS, BOSS_HP, FINAL_HP, BOSSES, ROOMS_PER_BOSS, PRACTICE, SHOP, MAX_ITEMS,
+    grade, newState, restore, xpFor, level, maxHearts, floorById, unlocked, finalOpen, moveOf, buy,
+    startRun, startEndless, startFinal, startPractice, endRun, nextQuestion, inBoss, answer, struggled, campReport,
     usePotion, useShield, useScroll, shuffle,
   };
   if (typeof module !== 'undefined') module.exports = root.Game;

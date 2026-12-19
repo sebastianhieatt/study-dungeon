@@ -278,3 +278,63 @@ Of 238 topics, 219 stand alone, 10 are merged into another topic, and 9 are drop
 | Code: the ESP32 memory budget and a slice view | Merged into: Memory: SRAM, PSRAM, budgets | Same arithmetic as the theory lesson | – |
 | Code: a small vec3 library | Merged into: Vectors, dot and cross products for light | Same formulas as the theory lesson | – |
 | Code: render resolution from a cycle budget | Merged into: Fitting a renderer on the ESP32-S3 | Same arithmetic as the theory lesson | – |
+
+## Combined questions
+
+Bosses and deep endless rooms ask questions that join topics. A question counts only if:
+
+1. you cannot answer it from one of its topics alone,
+2. it takes at least two steps of reasoning,
+3. a wrong option is what you get by forgetting one of the topics (where the type has options),
+4. the explanation shows the steps.
+
+| Wing | Joins topics of | Questions | Question types |
+|---|---|---|---|
+| CS Concepts | Coroutines | 4 | bug hunt, code output, multiple choice |
+| CS Concepts | Ownership & smart pointers | 4 | code output, multiple choice |
+| CS Concepts | Memory, caches & allocators | 4 | multiple choice, code output |
+| CS Concepts | Atomics & lock-free code | 4 | bug hunt, multiple choice, matching |
+| CS Concepts | Clever data structures | 4 | code output, multiple choice |
+| CS Concepts | Compile-time C++ | 4 | code output, multiple choice, matching |
+| CS Concepts | Functional ideas | 4 | code output, multiple choice |
+| CS Concepts | Under the hood | 4 | code output, ordering, multiple choice |
+| CS Concepts | Different floors | 6 | multiple choice, code output |
+| CS Concepts 2 | Hashing tricks | 4 | multiple choice |
+| CS Concepts 2 | Randomized algorithms | 4 | multiple choice, bug hunt |
+| CS Concepts 2 | Parsers & interpreters | 4 | multiple choice, code output, ordering |
+| CS Concepts 2 | Error detection | 4 | multiple choice, code output, matching |
+| CS Concepts 2 | Ideas behind crypto | 4 | multiple choice |
+| CS Concepts 2 | Distributed systems | 4 | code output, multiple choice, ordering |
+| CS Concepts 2 | Computability & complexity | 4 | multiple choice |
+| CS Concepts 2 | Compression | 4 | ordering, multiple choice |
+| CS Concepts 2 | Different floors | 7 | multiple choice, matching, ordering |
+| Web Dev | HTTP | 4 | ordering, bug hunt, multiple choice |
+| Web Dev | Logins & web security | 4 | bug hunt, multiple choice |
+| Web Dev | Databases | 4 | bug hunt, multiple choice |
+| Web Dev | HTML & JavaScript | 4 | bug hunt, multiple choice, code output |
+| Web Dev | Structure & deployment | 4 | multiple choice |
+| Web Dev | Different floors | 6 | matching, multiple choice, ordering, bug hunt |
+| Web Design | Layout & responsive design | 4 | code output, multiple choice, bug hunt |
+| Web Design | A visual system | 4 | multiple choice, code output |
+| Web Design | Motion & interaction | 4 | bug hunt, code output, multiple choice, matching |
+| Web Design | Forms & accessibility | 4 | multiple choice, bug hunt, matching |
+| Web Design | Design process | 4 | ordering, multiple choice |
+| Web Design | Different floors | 6 | multiple choice, code output, ordering, matching |
+| Fluid Simulation | Calculus bridge | 4 | multiple choice, code output, matching |
+| Fluid Simulation | Fields & differential equations | 4 | multiple choice, bug hunt |
+| Fluid Simulation | Fluid physics & grids | 4 | multiple choice, matching, bug hunt |
+| Fluid Simulation | Stable Fluids | 4 | multiple choice, bug hunt |
+| Fluid Simulation | Water in a tank | 4 | multiple choice, matching |
+| Fluid Simulation | Board & display | 4 | multiple choice, bug hunt |
+| Fluid Simulation | Into 3D | 4 | multiple choice, ordering |
+| Fluid Simulation | Light & water | 4 | multiple choice, bug hunt |
+| Fluid Simulation | C for simulations | 4 | bug hunt, multiple choice, code output |
+| Fluid Simulation | Toolchain & sensor | 4 | multiple choice, bug hunt, ordering |
+| Fluid Simulation | Different floors | 6 | ordering, matching, multiple choice |
+| Workshop (bonus) | Particles & walls | 4 | multiple choice, bug hunt |
+| Workshop (bonus) | Stable Fluids in C | 4 | bug hunt, matching, multiple choice |
+| Workshop (bonus) | FLIP in C | 4 | multiple choice, bug hunt |
+| Workshop (bonus) | Onto the board | 4 | bug hunt, multiple choice |
+| Workshop (bonus) | The 3D solver | 4 | multiple choice, bug hunt |
+| Workshop (bonus) | Lighting the water | 4 | ordering, bug hunt, multiple choice |
+| Workshop (bonus) | Different floors | 6 | multiple choice, matching, ordering |

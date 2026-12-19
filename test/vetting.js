@@ -5,6 +5,7 @@ const Game = require('../game.js');
 for (const f of ['cs1', 'cs2', 'webdev', 'design', 'fluid', 'build']) {
   require(`../content/${f}.js`);
   require(`../content/${f}-more.js`);
+  require(`../content/${f}-combo.js`);
 }
 
 const TYPES = { mc: 'multiple choice', tf: 'true/false', out: 'code output', bug: 'bug hunt', order: 'ordering', match: 'matching' };
@@ -61,6 +62,18 @@ function render() {
     }
     for (const [id, name, into, why] of MERGED) if (id === w.id) lines.push(`| ${name} | Merged into: ${into} | ${why} | – |`);
     for (const [id, name, why] of DROPPED) if (id === w.id) lines.push(`| ${name} | Dropped | ${why} | – |`);
+  }
+  lines.push('', '## Combined questions', '',
+    'Bosses and deep endless rooms ask questions that join topics. A question counts only if:', '',
+    '1. you cannot answer it from one of its topics alone,',
+    '2. it takes at least two steps of reasoning,',
+    '3. a wrong option is what you get by forgetting one of the topics (where the type has options),',
+    '4. the explanation shows the steps.', '',
+    '| Wing | Joins topics of | Questions | Question types |', '|---|---|---|---|');
+  for (const w of Game.WINGS) {
+    for (const [name, list] of [...w.floors.map((f) => [f.name, f.combos]), ['Different floors', w.combos]]) {
+      lines.push(`| ${w.name} | ${cell(name)} | ${list.length} | ${[...new Set(list.map((q) => TYPES[q.type]))].join(', ')} |`);
+    }
   }
   return lines.join('\n') + '\n';
 }

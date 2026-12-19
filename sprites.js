@@ -222,6 +222,127 @@ hhhhhhhhhhhh
 ..hh..
 ...h..`,
   };
+  // Bosses are symmetric, so only the left half is drawn here.
+  const BOSS = {
+    cs1: `
+.d........
+..d.......
+..dd....d.
+...dd.dddd
+....ddmmmm
+...dmmmmmm
+..dmmlmmmm
+..dmeeemmm
+..dmekemmm
+d.dmeeemmm
+.ddmmmmmmk
+..dmmwkwkw
+.ddmmkkkkk
+d.dmmmwkwk
+..ddmmmmmm
+.dd.dmmlmm
+d..d.ddmmm
+..d...dddd`,
+    cs2: `
+...dddd...
+..dmmmmd..
+.dmllmmmd.
+.dmlmmmmmd
+dmmmmmmmmm
+dmmeeemmmm
+dmmekemmmm
+dmmeeemmml
+dmmmmmmmll
+.dmmmmmlle
+.dmmmmmlee
+dmmmmkkmll
+dmmmmkwkkk
+.dmmmmkkkk
+.dmmmmmmmm
+..dmmdmmmm
+..dmd.dmmd
+...d...dd.`,
+    webdev: `
+.........g
+.........g
+d........g
+dd......GG
+.d.d...dgg
+.dd...dmrr
+d.d..dmmrr
+.dddmmmmmm
+..dmeeemmm
+ddmmekemmm
+d.dmeeemmm
+..dmmmmmkk
+.ddmwkwkwk
+d.ddmkkkkk
+d.d.dmmmmm
+.d..ddmmmm
+.d.d..dddd
+d..d...dd.`,
+    design: `
+...GGGGGGG
+..Gggggggg
+..Ggkkkkkk
+..Gkkeeekk
+..Gkkerekk
+..Ggkkkkkk
+...Ggggkgk
+.GGGGGGGGG
+GggGmmmmmm
+GggGmlllll
+GGGGmlmmmm
+GkkGmlmmyy
+GkkGmlmmyY
+GkkGmmmmmm
+.GG.GGGGGG
+...GggGkkk
+...GggG...
+..GGGGG...`,
+    fluid: `
+.........l
+........ll
+.......lmm
+.....lllmm
+...llmmmmd
+..lmmddddd
+.lmmdmmmmm
+.lmdmeeemm
+lmmdmekemm
+lmdmmeeemm
+lmdmmmmmmm
+lmddmmkkkk
+.lmdmmkwkw
+.lmmddmkkk
+..lmmmdddd
+...llmmmmm
+.....lllmm
+........ll`,
+    build: `
+....oo....
+....GG....
+....Gg....
+..dddddddd
+..dmmmmmmm
+..dmyyymmm
+..dmyryymm
+..dmyyymmm
+..dmmmkwkw
+dd.ddddddd
+mmdmmkkkkk
+mldmkrroro
+mmdmkrooyy
+mmdmkooyye
+dd.mkkkkkk
+gg.dmmmmmm
+g..dddd...
+..ggggg...`,
+  };
+  for (const [id, half] of Object.entries(BOSS)) {
+    ART[id + 'Boss'] = half.trim().split('\n').map((r) => r + [...r].reverse().join('')).join('\n');
+    TINT[id + 'Boss'] = TINT[id];
+  }
   const rows = (name) => ART[name].trim().split('\n');
 
   function paint(ctx, name, ox, oy, tint) {
@@ -234,10 +355,10 @@ hhhhhhhhhhhh
 
   // A canvas at 1 pixel per cell; CSS scales it up with image-rendering: pixelated.
   function sprite(name, scale, opts) {
-    const { tint, boss } = opts || {};
+    const { tint, crown } = opts || {};
     const r = rows(name);
     const w = Math.max(...r.map((x) => x.length));
-    const top = boss ? 4 : 0;
+    const top = crown ? 4 : 0;
     const c = document.createElement('canvas');
     c.width = w;
     c.height = r.length + top;
@@ -246,7 +367,7 @@ hhhhhhhhhhhh
     c.style.height = c.height * scale + 'px';
     c.setAttribute('aria-hidden', 'true');
     const ctx = c.getContext('2d');
-    if (boss) paint(ctx, 'crown', 1, 0);
+    if (crown) paint(ctx, 'crown', 1, 0);
     paint(ctx, name, 0, top, tint || name);
     return c;
   }

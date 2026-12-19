@@ -132,8 +132,14 @@ legend { padding: 0 .5rem; }
 .pips { display: flex; gap: 3px; }
 .pips i { flex: 1; height: 8px; background: #0e0b14; border: 1px solid var(--edge); }
 .pips i.on { background: var(--good); border-color: var(--good); }
-.pips i.boss { flex: 1.6; }
-.pips i.boss.on { background: var(--torch); border-color: var(--torch); }
+.pips.health i { height: 14px; }
+.pips.health i.on { background: var(--bad); border-color: var(--bad); }
+.pips.health.armoured i.on { background: #c9ced8; border-color: #c9ced8; }
+.boss { display: flex; flex-direction: column; gap: .375rem; }
+.door.final { border-color: var(--torch); }
+.door.final:disabled { border-color: var(--edge); }
+.arrive .px { animation: arrive .6s steps(6); }
+@keyframes arrive { from { transform: translateY(-40px); opacity: 0; } }
 
 .q { font-size: 1.125rem; font-weight: 600; text-wrap: pretty; }
 pre {
@@ -164,7 +170,7 @@ pre {
 .codeline .n { color: var(--dim); min-width: 1.4em; }
 .pairs { display: grid; grid-template-columns: 1fr 1.25fr; gap: .5rem; }
 .pairs .col { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
-.pairs .opt { flex: 1; padding: .5rem .625rem; font-size: .9375rem; min-height: 56px; }
+.pairs .opt { flex: 1 0 auto; padding: .5rem .625rem; font-size: .9375rem; min-height: 56px; }
 
 .verdict { border: 2px solid; padding: .75rem .875rem; background: var(--stone); display: grid; gap: .375rem; }
 .verdict.good { border-color: var(--good); }
