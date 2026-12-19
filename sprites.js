@@ -2,7 +2,7 @@
 (function () {
   const PAL = {
     k: '#17131f', w: '#f4ead2', s: '#e9b48a', h: '#7a4a2b', b: '#4f7bd9', B: '#2f4c94', g: '#c9ced8', G: '#7f8797',
-    y: '#ffcf5a', Y: '#c98a2b', r: '#e5484d', R: '#8f2436', o: '#ff8f3f', e: '#ffffff',
+    y: '#ffcf5a', Y: '#c98a2b', r: '#e5484d', R: '#8f2436', o: '#ff8f3f', c: '#573d99', u: '#9a78e0', e: '#ffffff',
   };
   // m = main colour, d = dark shade, l = light shade: set per wing.
   const TINT = {
@@ -184,6 +184,32 @@ yyykkyyy
 yyykkyyy
 yyyykyyy
 yyyyyyyy`,
+    portal: `
+...GGGGGG...
+..GgggggGG..
+.GgkkkkkkGG.
+.GgkccccckG.
+GgkccuuccckG
+GgkcuuuucckG
+GgkcuueuuckG
+GgkccuuuuckG
+GgkcccuucckG
+GgkkcccckkkG
+GgGkkkkkkGgG
+GGGGGGGGGGGG`,
+    campfire: `
+.....o......
+.....oo.....
+....ooo.o...
+...oooo.oo..
+...ooyoooo..
+..ooyyyooo..
+..oyyeyyoo..
+..oyeeeyoo..
+...yyeyyo...
+.hh.yyy.hhh.
+hhhhhhhhhhhh
+.hhh....hhh.`,
     torch: `
 ..o...
 ..oo..

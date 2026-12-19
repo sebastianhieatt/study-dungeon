@@ -94,6 +94,16 @@ button:disabled { cursor: default; opacity: .5; }
 .door > .icon { width: 48px; display: grid; place-items: center; }
 .stars { display: flex; gap: 3px; }
 
+fieldset { margin: 0; min-width: 0; }
+fieldset.panel { gap: 0; }
+legend { padding: 0 .5rem; }
+.tick { display: flex; align-items: center; gap: .75rem; min-height: 48px; cursor: pointer; }
+.tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--torch); flex: none; }
+.bar.weak { display: block; margin-top: .375rem; }
+.bar.weak > i { background: var(--bad); }
+.steps { margin: 0; }
+.steps li { margin-left: 1.25rem; }
+
 /* Fight */
 .stage {
   position: relative;

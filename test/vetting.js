@@ -2,7 +2,10 @@
 const fs = require('fs');
 const path = require('path');
 const Game = require('../game.js');
-for (const f of ['cs1', 'cs2', 'webdev', 'design', 'fluid', 'build']) require(`../content/${f}.js`);
+for (const f of ['cs1', 'cs2', 'webdev', 'design', 'fluid', 'build']) {
+  require(`../content/${f}.js`);
+  require(`../content/${f}-more.js`);
+}
 
 const TYPES = { mc: 'multiple choice', tf: 'true/false', out: 'code output', bug: 'bug hunt', order: 'ordering', match: 'matching' };
 
@@ -44,7 +47,7 @@ function render() {
     '1. has right answers that can be checked,',
     '2. makes sense without any private code,',
     '3. fits on a phone screen,',
-    '4. supports at least two different questions.', '',
+    '4. supports at least five different questions.', '',
     `Of ${c.standalone + c.merged + c.dropped} topics, ${c.standalone} stand alone, ${c.merged} are merged into another topic, and ${c.dropped} are dropped.`,
   ];
   for (const w of Game.WINGS) {

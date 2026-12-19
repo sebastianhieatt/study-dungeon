@@ -49,7 +49,7 @@ tf('While one async function runs `while(true){}`, other awaited code still make
   'The loop never suspends, so the single event-loop thread never gets control back.');
 topic('Coroutines on a microcontroller', 'Links coroutines to state machines');
 mc('In a C "protothread", why must state that survives a yield be `static`?', 'Each yield really returns, so the stack frame is gone',
-  ['The watchdog clears local variables', '`switch` cannot read local variables', 'The compiler keeps locals in flash memory'],
+  ['The watchdog clears local variables', '`switch` can only read variables that live in flash memory', 'The compiler keeps locals in flash memory'],
   'Only static or global variables outlive the return. C++20 coroutines fix this by saving the frame.');
 match('Match each way of juggling tasks to its cost.', [['FreeRTOS task', 'RAM for its own stack'], ['Hand-written state machine', 'Messy code to maintain'], ['Protothread', 'Ordinary locals are lost']],
   'Stackless coroutines have the compiler write the state machine for you.');

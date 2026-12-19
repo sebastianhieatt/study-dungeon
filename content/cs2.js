@@ -209,7 +209,7 @@ mc('Why must Huffman codes be prefix-free?', 'So the bits can be decoded without
 mc('A Huffman tree merges piles of 1, 1, 2 and 5. How many bits does the whole message take?', '15', ['9', '13', '18'], 'Each merge adds its total: 2 + 4 + 9 = 15. One fixed 2-bit code per symbol would take 18.');
 topic('LZ77 and dictionaries', 'Overlapping copies are a nice trap');
 mc('What does `ab` + (back 2, copy 4) decode to?', '`ababab`', ['`abab`', '`abba`', '`abababab`'], 'The copy reads bytes it has just written, so it may overlap itself.');
-mc('Which data gains most from LZ77?', 'HTML with many repeated tags', ['An encrypted file', 'A JPEG photo', 'Random bytes'], 'It replaces repeats with back-references. The others have almost no repeats.');
+mc('Which data gains most from LZ77?', 'HTML with many repeated tags', ['A file that is already encrypted', 'A JPEG photo', 'Random bytes'], 'It replaces repeats with back-references. The others have almost no repeats.');
 topic('How DEFLATE combines them', 'Two stages in a fixed order');
 order('Order gzip’s path from text to file.', ['Find repeats with LZ77', 'Count the literals, lengths and distances', 'Build Huffman codes from the counts', 'Write the coded bits'], 'LZ77 removes repeats. Huffman then gives short codes to what is common.');
 mc('Should a web server gzip its PNG images?', 'No, they are already compressed', ['Yes, PNG stores raw pixels', 'Yes, but only the large ones', 'No, gzip would lose quality'], 'PNG uses DEFLATE inside. Save gzip for HTML, CSS and JavaScript.');

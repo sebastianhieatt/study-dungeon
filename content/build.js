@@ -42,7 +42,7 @@ bug('The dye smears in one direction. Tap the faulty line.', `void dens_step(flo
     diffuse(0, dens0, dens, DIFF, dt);
     advect(0, dens, dens, u, v, dt);
 }`, 3, 'Source and destination are the same array. Read from `dens0` and write to `dens`.');
-mc('Which test checks `advect` most directly?', 'With dt0·u = 1, a bright cell moves one cell', ['The total run time goes down', 'The screen is not black', 'The array has no negative index'], 'Known input, known answer.');
+mc('Which test checks `advect` most directly?', 'With dt0·u = 1, a bright cell moves one cell', ['The total run time is lower than that of `diffuse`', 'The screen is not black', 'The array has no negative index'], 'Known input, known answer.');
 topic('Code: set_bnd(), lin_solve() and diffuse()', 'One constant, one sign');
 bug('Diffusion makes the total grow. Tap the faulty line.', `void diffuse(int b, float *x, float *x0) {
     float a = dt * diff * N * N;
@@ -182,4 +182,4 @@ float F = f0 + (1 - f0) * powf(1 - c, 5);`, 2, 'The ray points toward the surfac
 topic('Code: water colour by depth (and foam)', 'Path length and lookup tables');
 mc('σ = 0.45 and d = 2. What fraction of the light is left?', 'About 0.41', ['About 0.10', 'About 0.55', 'About 0.90'], 'e^(−0.9) ≈ 0.407.');
 mc('Which distance goes into the absorption formula?', 'Along the refracted ray, inside the water', ['From the eye to the point where the ray hits', 'From the lamp to the surface', 'Across the whole tank'], 'It ends where the ray leaves the water or hits the container.');
-mc('Calling `expf` for every pixel is too slow. What replaces it?', 'A lookup table filled at start-up', ['A `double` version of it', 'A longer time step', 'A second call to `powf`'], 'A table read costs only a few cycles.');
+mc('Calling `expf` for every pixel is too slow. What replaces it?', 'A lookup table filled at start-up', ['A `double` version of it', 'A longer time step for the simulation', 'A second call to `powf`'], 'A table read costs only a few cycles.');

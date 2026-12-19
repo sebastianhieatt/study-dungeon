@@ -3,6 +3,7 @@ const CACHE = 'study-dungeon';
 const FILES = [
   './', 'index.html', 'style.css', 'game.js', 'sprites.js', 'ui.js', 'manifest.webmanifest',
   'content/cs1.js', 'content/cs2.js', 'content/webdev.js', 'content/design.js', 'content/fluid.js', 'content/build.js',
+  'content/cs1-more.js', 'content/cs2-more.js', 'content/webdev-more.js', 'content/design-more.js', 'content/fluid-more.js', 'content/build-more.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

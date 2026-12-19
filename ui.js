@@ -6,10 +6,7 @@
   let state = load();
   function load() {
     try {
-      const s = Object.assign(Game.newState(), JSON.parse(localStorage.getItem(KEY)));
-      // A content update may have removed the question a saved run was on.
-      if (s.run && (s.run.over || !Game.QUESTIONS[s.run.current] || !Game.floorById(s.run.floor))) s.run = null;
-      return s;
+      return Game.restore(JSON.parse(localStorage.getItem(KEY)));
     } catch { return Game.newState(); }
   }
   function save() {
@@ -58,7 +55,10 @@
             el('div', { class: 'dim' }, `${to - state.xp} XP to level ${lvl + 1} · ${Game.maxHearts(state.xp)} hearts`),
             el('div', { class: 'bar' }, bar((state.xp - from) / (to - from))))),
         el('button', { on: () => shop(home) }, 'Visit the shop')),
-      run && el('button', { class: 'primary', on: () => fight() }, 'Resume: ' + Game.floorById(run.floor).name),
+      run && el('button', { class: 'primary', on: () => fight() }, 'Resume: ' + runName(run)),
+      el('ul', { class: 'list' },
+        door('portal', 'Endless dungeon', state.best ? `Your record is ${rooms(state.best)}` : 'One life. How deep can you go?', endless),
+        door('campfire', 'Camp', 'See what to revisit, and practise it', camp)),
       el('ul', { class: 'list' }, ...Game.WINGS.map((w) => {
         const done = w.floors.filter((f) => state.clears[f.id]).length;
         return el('li', null, el('button', { class: 'door', on: () => wingMap(w) },
@@ -67,6 +67,11 @@
           el('span', { class: 'label', 'aria-label': `${done} of ${w.floors.length} floors cleared` }, `${done}/${w.floors.length}`)));
       })));
   }
+  const rooms = (n) => `${n} room${n === 1 ? '' : 's'}`;
+  const runName = (run) => run.mode === 'endless' ? `Endless, room ${run.depth + 1}` : Game.floorById(run.floor).name;
+  const door = (icon, title, note, on) => el('li', null, el('button', { class: 'door', on },
+    el('span', { class: 'icon' }, sprite(icon, 4)),
+    el('span', { class: 'grow' }, el('h2', null, title), el('p', { class: 'dim' }, note))));
   function bar(p) {
     const i = el('i');
     i.style.width = Math.round(p * 100) + '%';
@@ -79,7 +84,7 @@
       el('h1', null, w.name),
       el('ol', { class: 'list' }, ...w.floors.map((f, i) => {
         const open = Game.unlocked(state, f);
-        const missed = f.questions.filter((q) => state.seen[q.id]?.missed).length;
+        const missed = Game.struggled(state, f.questions).length;
         const note = open
           ? `${f.topics.length} topics` + (missed ? ` · ${missed} to review` : '')
           : 'Clear ' + (f.needs.length ? f.needs.map((id) => Game.floorById(id).name).join(' and ') : w.floors[i - 1].name) + ' first';
@@ -92,23 +97,132 @@
 
   function enter(f) {
     const w = Game.WINGS.find((x) => x.id === f.wing);
-    const other = state.run && state.run.floor !== f.id;
+    const other = state.run && state.run.floor !== f.id; // an endless run has no floor
     show(
       el('div', { class: 'row between' }, back(w.name, () => wingMap(w)), purse()),
       el('h1', null, f.name),
       el('p', null, `${Game.MONSTERS} monsters, then a boss that takes ${Game.BOSS_HITS} hits.`),
       el('div', { class: 'panel' }, el('h2', null, 'On this floor'),
         el('ul', { style: 'margin:0;padding-left:1.25rem' }, ...f.topics.map((t) => el('li', null, t.name)))),
-      other && el('p', { class: 'dim' }, `This ends your run in ${Game.floorById(state.run.floor).name}. You keep its XP and gold.`),
+      other && el('p', { class: 'dim' }, endsRun()),
       el('div', { class: 'foot' },
         el('button', { class: 'primary', on: () => { begin(f.id); } },
           state.run && !other ? 'Start this floor again' : 'Enter the floor'),
         state.run && !other ? el('button', { on: () => fight() }, 'Resume where you left off') : null));
   }
+  const endsRun = () => `This ends your saved run (${runName(state.run)}). You keep its XP and gold.`;
   function begin(id) {
     Game.startRun(state, id);
     save();
     fight();
+  }
+
+  // ---- Endless ----
+  function endless() {
+    const ids = Game.WINGS.map((w) => w.id);
+    const chosen = new Set((state.wings || ids).filter((id) => ids.includes(id)));
+    const run = state.run;
+    const mine = run && run.mode === 'endless';
+    const count = el('p', { class: 'dim', 'aria-live': 'polite' });
+    const start = el('button', {
+      class: 'primary',
+      on: () => { Game.startEndless(state, ids.filter((id) => chosen.has(id))); save(); fight(); },
+    }, mine ? 'Start a new run' : 'Descend');
+    function update() {
+      const n = Game.FLOORS.filter((f) => chosen.has(f.wing)).reduce((sum, f) => sum + f.questions.length, 0);
+      count.textContent = chosen.size ? `${n} questions in this dungeon` : 'Tick at least one wing to start.';
+      start.disabled = !chosen.size;
+    }
+    update();
+    show(
+      el('div', { class: 'row between' }, back('Map', home), purse()),
+      el('h1', null, 'Endless dungeon'),
+      el('p', null, `One life. Every ${Game.ROOMS_PER_BOSS}th room holds a boss that takes ${Game.BOSS_HITS} hits, and beating it restores a heart.`),
+      state.best ? el('p', { class: 'label' }, `Your record: ${rooms(state.best)}`) : null,
+      el('fieldset', { class: 'panel' }, el('legend', { class: 'label' }, 'Wings to include'),
+        ...Game.WINGS.map((w) => {
+          const box = el('input', { type: 'checkbox', checked: chosen.has(w.id) });
+          box.addEventListener('change', () => { if (box.checked) chosen.add(w.id); else chosen.delete(w.id); update(); });
+          return el('label', { class: 'tick' }, box, sprite(w.id, 2), el('span', { class: 'grow' }, w.name));
+        }), count),
+      el('p', { class: 'dim' }, 'Floors you have not unlocked yet are included too.'),
+      run ? el('p', { class: 'dim' }, endsRun()) : null,
+      el('div', { class: 'foot' }, start,
+        mine ? el('button', { on: () => fight() }, `Resume at room ${run.depth + 1}`) : null));
+  }
+
+  // ---- Camp ----
+  const tally = (x) => `${x.bad} of ${x.answers} recent answer${x.answers === 1 ? '' : 's'} ${x.bad === 1 ? 'was' : 'were'} wrong or needed help`;
+  const wingOf = (floorId) => Game.floorById(floorId).wing;
+  // One row per unit or topic, with a bar for the share of recent answers that went badly.
+  function weakRow(x, note, on) {
+    return el('li', null, el('button', { class: 'door', on },
+      el('span', { class: 'icon' }, sprite(wingOf(x.floor), 3)),
+      el('span', { class: 'grow' }, el('h3', null, x.name), note && el('p', { class: 'dim' }, note),
+        el('p', { class: 'dim' }, tally(x)),
+        el('span', { class: 'bar weak', 'aria-hidden': 'true' }, bar(x.bad / x.answers)))));
+  }
+  function camp() {
+    const { topics, units, untried } = Game.campReport(state);
+    const floorName = (x) => Game.floorById(x.floor).name;
+    show(
+      el('div', { class: 'row between' }, back('Map', home), purse()),
+      el('div', { class: 'row' }, sprite('campfire', 5), el('h1', null, 'Camp')),
+      topics.length
+        ? el('p', null, 'These need another visit, weakest first. Wrong answers count, and so do right ones that needed a scroll.')
+        : el('p', null, state.tick
+          ? 'Nothing to revisit. Your recent answers were all right without help.'
+          : 'Nothing to show yet. Play a floor or an endless run, and your weak spots will be listed here.'),
+      topics.length ? el('h2', null, 'Topics to revisit') : null,
+      topics.length ? el('ol', { class: 'list' }, ...topics.slice(0, 10).map((t) => weakRow(t, floorName(t), () => topicPage(t.key, camp)))) : null,
+      units.length ? el('h2', null, 'Units to revisit') : null,
+      units.length ? el('ol', { class: 'list' }, ...units.map((u) => weakRow(u, null, () => unitPage(u.floor)))) : null,
+      el('p', { class: 'dim' }, untried ? `${untried} of ${Object.keys(Game.TOPICS).length} topics not tried yet.` : 'You have tried every topic.'));
+  }
+  function unitPage(floorId) {
+    const f = Game.floorById(floorId);
+    const weak = Game.campReport(state).topics.filter((t) => t.floor === floorId);
+    const others = f.topics.filter((t) => !weak.some((x) => x.name === t.name));
+    const here = () => unitPage(floorId);
+    show(
+      el('div', { class: 'row between' }, back('Camp', camp), purse()),
+      el('h1', null, f.name),
+      weak.length ? el('ol', { class: 'list' }, ...weak.map((t) => weakRow(t, null, () => topicPage(t.key, here)))) : null,
+      others.length ? el('h2', null, 'Other topics in this unit') : null,
+      others.length ? el('ul', { class: 'list' }, ...others.map((t) => {
+        const key = floorId + '/' + t.name;
+        return el('li', null, el('button', { class: 'door', on: () => topicPage(key, here) },
+          el('span', { class: 'grow' }, el('h3', null, t.name),
+            el('p', { class: 'dim' }, state.topics[key]?.log ? 'Recent answers all right' : 'Not tried yet'))));
+      })) : null);
+  }
+  function topicPage(key, leave) {
+    const t = Game.TOPICS[key];
+    const list = Game.struggled(state, t.questions);
+    show(
+      el('div', { class: 'row between' }, back('Back', leave), purse()),
+      el('p', { class: 'dim' }, Game.floorById(t.floor).name),
+      el('h1', null, t.name),
+      el('h2', null, list.length ? 'Questions you struggled with' : 'No open questions'),
+      list.length ? null : el('p', null, 'Your latest answer to every question you have met here was right without help.'),
+      ...list.map((q) => el('div', { class: 'panel' },
+        el('p', { class: 'dim' }, state.seen[q.id].missed ? 'You missed this' : 'You needed a scroll'),
+        el('h3', { class: 'q', style: 'font-family:var(--body)' }, ...rich(q.q)),
+        q.code ? el('pre', { tabIndex: 0 }, q.code) : null,
+        solution(q),
+        el('p', null, ...rich(q.why)))),
+      el('div', { class: 'foot' },
+        el('button', { class: 'primary', on: () => { Game.startPractice(state, key); save(); practiceFrom = leave; fight(); } },
+          `Practise ${Game.PRACTICE} questions`),
+        el('p', { class: 'dim center' }, 'No hearts at risk')));
+  }
+  let practiceFrom = camp;
+  const answerBox = (...kids) => el('div', { class: 'opt shown right' }, ...kids);
+  function solution(q) {
+    if (q.type === 'order') return el('ol', { class: 'opt shown right steps' }, ...q.steps.map((s) => el('li', null, ...rich(s))));
+    if (q.type === 'match') return answerBox(...q.pairs.map(([a, b]) => el('div', null, el('b', null, ...rich(a)), ': ', ...rich(b))));
+    if (q.type === 'bug') return answerBox(`Line ${q.line}: `, el('code', null, q.code.split('\n')[q.line - 1].trim()));
+    return answerBox(...rich(q.right));
   }
 
   function shop(leave) {
@@ -130,15 +244,28 @@
   // ---- Fight ----
   function fight() {
     const run = state.run;
-    const f = Game.floorById(run.floor);
     const q = Game.QUESTIONS[run.current];
+    const wing = wingOf(q.floor);
     const boss = Game.inBoss(run);
-    const total = Game.MONSTERS + Game.BOSS_HITS;
+    const practice = run.mode === 'practice';
+    const deep = run.mode === 'endless';
+    // Progress pips: how many small steps come before the boss, and how far along we are.
+    const before = practice ? Game.PRACTICE : deep ? Game.ROOMS_PER_BOSS - 1 : Game.MONSTERS;
+    const total = before + (practice ? 0 : Game.BOSS_HITS);
+    const done = () => practice ? run.hits + run.misses : deep ? run.depth % Game.ROOMS_PER_BOSS + run.bossHits : run.hits;
+    const title = practice ? `Practice ${done() + 1} of ${total}`
+      : deep ? `Room ${run.depth + 1}${boss ? ', boss' : ''}`
+      : boss ? 'Boss' : `Monster ${run.hits + 1} of ${Game.MONSTERS}`;
+    const leave = () => {
+      if (practice) { const key = run.key; Game.endRun(state); save(); topicPage(key, practiceFrom); }
+      else if (deep) home();
+      else wingMap(Game.WINGS.find((w) => w.id === wing));
+    };
 
     const hearts = el('span', { class: 'row', style: 'gap:3px' });
     const hero = sprite('hero', 6);
     hero.classList.add('hero');
-    const foe = sprite(f.wing, boss ? 6 : 5, { boss });
+    const foe = sprite(wing, boss ? 6 : 5, { boss });
     foe.classList.add('foe');
     const torch = sprite('torch', 3);
     torch.classList.add('torch');
@@ -153,12 +280,17 @@
 
     function refresh() {
       const max = Math.max(Game.maxHearts(state.xp), run.hearts);
-      hearts.replaceChildren(...Array.from({ length: max }, (_, i) => sprite(i < run.hearts ? 'heart' : 'heartEmpty', 3)));
-      hearts.setAttribute('role', 'img');
-      hearts.setAttribute('aria-label', `${run.hearts} of ${max} hearts`);
-      pips.setAttribute('aria-label', `${run.hits} of ${total} hits landed`);
+      if (!practice) {
+        hearts.replaceChildren(...Array.from({ length: max }, (_, i) => sprite(i < run.hearts ? 'heart' : 'heartEmpty', 3)));
+        hearts.setAttribute('role', 'img');
+        hearts.setAttribute('aria-label', `${run.hearts} of ${max} hearts`);
+      }
+      // After the last boss hit in endless the count wraps to 0, so keep the row full until the next room.
+      const now = answered && boss && deep && !run.bossHits && !Game.inBoss(run) ? total : done();
+      pips.setAttribute('aria-label', practice ? `${now} of ${total} answered` : `${now} of ${total} hits landed`);
       pips.replaceChildren(...Array.from({ length: total }, (_, i) =>
-        el('i', { class: (i < run.hits ? 'on' : '') + (i >= Game.MONSTERS ? ' boss' : '') })));
+        el('i', { class: (i < now ? 'on' : '') + (i >= before ? ' boss' : '') })));
+      if (practice) return;
       const items = [
         ['potion', () => Game.usePotion(state), run.hearts >= Game.maxHearts(state.xp)],
         ['scroll', () => { const gone = Game.useScroll(state); if (gone) ask.burn(gone); return gone; }, !ask.burn || ask.burnt],
@@ -183,29 +315,31 @@
       ask.reveal();
       refresh();
       const pop = el('span', { class: 'pop' + (res.right ? '' : ' hurt') },
-        res.right ? (res.crit ? 'Critical! ' : '') + `+${res.gold} gold` : res.blocked ? 'Blocked' : '−1 heart');
+        practice ? (res.right ? `+${res.xp} XP` : 'Missed')
+          : res.right ? (res.crit ? 'Critical! ' : '') + `+${res.gold} gold` : res.blocked ? 'Blocked' : '−1 heart');
       stage.append(pop);
       if (res.right) {
         hero.classList.add('attack');
-        foe.classList.add(!boss || res.over ? 'dead' : 'hit');
+        foe.classList.add(!boss || res.over || res.bossDown ? 'dead' : 'hit');
       } else {
         foe.classList.add('attack');
         hero.classList.add('hit');
       }
-      const head = el('h2', { tabIndex: -1 }, res.right ? (res.crit ? 'Critical hit' : 'Hit') : res.blocked ? 'Missed, but your shield held' : 'Missed');
+      const head = el('h2', { tabIndex: -1 }, res.right ? (res.bossDown ? 'Boss defeated' + (res.healed ? ', one heart restored' : '') : res.crit ? 'Critical hit' : 'Hit') : res.blocked ? 'Missed, but your shield held' : 'Missed');
       verdict.replaceChildren(el('div', { class: 'verdict ' + (res.right ? 'good' : 'bad') }, head, el('p', null, ...rich(q.why))));
       satchel.remove();
-      go.textContent = res.over === 'won' ? 'Claim your reward' : res.over === 'lost' ? 'Continue' : 'Next';
+      go.textContent = res.over === 'won' ? 'Claim your reward' : res.over ? 'Continue' : 'Next';
       head.focus({ preventScroll: true });
       verdict.firstChild.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
 
     refresh();
+    if (run.burnt && ask.burn) { ask.burn(run.burnt); refresh(); } // a scroll used before leaving still counts
     show(
-      el('div', { class: 'row between' }, back('Leave', () => wingMap(Game.WINGS.find((w) => w.id === f.wing))), hearts, purse()),
+      el('div', { class: 'row between' }, back('Leave', leave), hearts, purse()),
       pips, stage,
       el('div', null,
-        el('p', { class: 'dim' }, (boss ? 'Boss · ' : `Monster ${run.hits + 1} of ${Game.MONSTERS} · `) + HINT[q.type]),
+        el('p', { class: 'dim' }, title + ' · ' + HINT[q.type]),
         el('h2', { class: 'q', style: 'font-family:var(--body)' }, ...rich(q.q))),
       q.code && q.type === 'out' ? el('pre', { tabIndex: 0 }, q.code) : null,
       body, verdict,
@@ -361,13 +495,14 @@
 
   function result() {
     const run = state.run;
+    if (run.mode !== 'floor') return run.mode === 'endless' ? endlessResult(run) : practiceResult(run);
     const f = Game.floorById(run.floor);
     const w = Game.WINGS.find((x) => x.id === f.wing);
     const won = run.over === 'won';
     const lvl = Game.level(state.xp);
-    const missed = f.questions.filter((q) => state.seen[q.id]?.missed).length;
+    const missed = Game.struggled(state, f.questions).length;
     const next = w.floors[w.floors.indexOf(f) + 1];
-    state.run = null;
+    Game.endRun(state);
     save();
     show(
       el('div', { class: 'panel center', style: 'margin-top:2rem' },
@@ -375,7 +510,7 @@
         el('h1', null, won ? 'Floor cleared' : 'You were defeated'),
         el('p', null, won
           ? (run.misses ? `${f.name} is clear, with ${run.misses} missed.` : `${f.name} is clear without a miss.`)
-          : 'You keep your XP and gold. The questions you missed come first next time.'),
+          : 'You keep your XP and gold. Topics you struggled with will come up more often.'),
         el('dl', null,
           el('dt', null, 'XP earned'), el('dd', null, '+' + run.xp),
           el('dt', null, 'Gold earned'), el('dd', null, '+' + run.gold),
@@ -387,6 +522,51 @@
           : el('button', { class: 'primary', on: () => (won ? wingMap(w) : begin(f.id)) }, won ? 'Back to ' + w.name : 'Try the floor again'),
         el('button', { on: () => shop(() => wingMap(w)) }, 'Visit the shop'),
         el('button', { on: () => wingMap(w) }, 'All floors')));
+  }
+
+  const levelUp = (run) => Game.level(state.xp) > run.startLevel
+    ? [el('dt', null, 'Level up'), el('dd', null, String(Game.level(state.xp)))] : [];
+  function endlessResult(run) {
+    const record = run.depth > run.oldBest;
+    const worst = Object.entries(run.trouble).filter(([key]) => Game.TOPICS[key]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    Game.endRun(state);
+    save();
+    show(
+      el('div', { class: 'panel center', style: 'margin-top:2rem' },
+        sprite('portal', 8),
+        el('h1', null, record ? 'New record' : 'The run ends'),
+        el('p', null, `You cleared ${rooms(run.depth)}.` + (record ? '' : ` Your record is ${rooms(state.best)}.`)),
+        el('dl', null,
+          el('dt', null, 'Right answers'), el('dd', null, `${run.hits} of ${run.hits + run.misses}`),
+          el('dt', null, 'XP earned'), el('dd', null, '+' + run.xp),
+          el('dt', null, 'Gold earned'), el('dd', null, '+' + run.gold), ...levelUp(run))),
+      worst.length ? el('h2', null, 'What gave you trouble') : null,
+      worst.length ? el('ul', { class: 'list' }, ...worst.map(([key]) => {
+        const t = Game.TOPICS[key];
+        return el('li', null, el('button', { class: 'door', on: () => topicPage(key, camp) },
+          el('span', { class: 'icon' }, sprite(wingOf(t.floor), 3)),
+          el('span', { class: 'grow' }, el('h3', null, t.name), el('p', { class: 'dim' }, Game.floorById(t.floor).name))));
+      })) : null,
+      el('div', { class: 'foot' },
+        el('button', { class: 'primary', on: endless }, 'Descend again'),
+        el('button', { on: camp }, 'Rest at camp'),
+        el('button', { on: home }, 'Back to the map')));
+  }
+  function practiceResult(run) {
+    const t = Game.TOPICS[run.key];
+    const open = Game.struggled(state, t.questions).length;
+    Game.endRun(state);
+    save();
+    show(
+      el('div', { class: 'panel center', style: 'margin-top:2rem' },
+        sprite('campfire', 8),
+        el('h1', null, `${run.hits} of ${Game.PRACTICE} right`),
+        el('p', null, t.name),
+        el('dl', null, el('dt', null, 'XP earned'), el('dd', null, '+' + run.xp), ...levelUp(run),
+          el('dt', null, 'Left to review here'), el('dd', null, String(open)))),
+      el('div', { class: 'foot' },
+        el('button', { class: 'primary', on: camp }, 'Back to camp'),
+        el('button', { on: () => topicPage(run.key, practiceFrom) }, 'Review this topic')));
   }
 
   home();

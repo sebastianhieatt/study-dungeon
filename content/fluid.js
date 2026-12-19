@@ -58,7 +58,7 @@ mc('What accelerates a fluid?', 'A difference in pressure', ['High pressure on i
 tf('In a grid solver, water can look like honey even with zero viscosity.', true, 'The solver itself blurs the motion. This is called numerical viscosity.');
 topic('Navier–Stokes, term by term', 'Term-to-meaning matching');
 match('Match each Navier–Stokes term to its job.', [['−(u·∇)u', 'The flow carries itself along'], ['−∇p / ρ', 'Keeps the flow free of divergence'], ['ν∇²u', 'Smooths out velocity'], ['f', 'Adds gravity and tilt']], 'Solvers apply them one after another. This is operator splitting.');
-mc('You delete the pressure step. What does the water do?', 'It collapses into a thin layer', ['It stops moving', 'It spins faster', 'It turns to ice'], 'Nothing keeps it incompressible any more.');
+mc('You delete the pressure step. What does the water do?', 'It collapses into a thin layer', ['It stops moving and hangs in the air', 'It spins faster', 'It turns to ice'], 'Nothing keeps it incompressible any more.');
 mc('Your water swirls forever after the tilt stops. Which term is too small?', 'Viscosity', ['Pressure', 'Advection', 'External force'], 'ν∇²u drains energy from the swirls.');
 topic('Grids and finite differences', 'Index maths and stencils');
 mc('`IX(i,j) = i + (N+2)*j` with N = 10. What is `IX(3, 2)`?', '27', ['23', '32', '25'], '3 + 12 × 2 = 27.');
@@ -115,7 +115,7 @@ order('Order one SPH step.', ['Build the neighbour grid', 'Compute each density'
 mc('p = k(ρ − ρ₀) with k = 2, ρ = 1100 and ρ₀ = 1000. What is p?', '200', ['2200', '100', '4200'], '2 × 100. Too dense means positive pressure, which pushes particles apart.');
 mc('In a 2D hash grid with cells as wide as the kernel radius, how many cells does a particle check?', '9', ['4', '8', '27'], 'Its own cell and the 8 around it.');
 mc('SPH water bounces like jelly. What do you try first?', 'Smaller time steps', ['Fewer particles', 'A larger screen', 'No viscosity'], 'SPH pressure acts like stiff springs, and stiff springs need small steps.');
-mc('Particle A pushes B harder than B pushes A. What will you see?', 'The water drifts sideways on its own', ['The water freezes', 'The particles change colour', 'Nothing, the errors cancel'], 'Unequal pairs create momentum. Use the average of the two pressures.');
+mc('Particle A pushes B harder than B pushes A. What will you see?', 'The water drifts sideways on its own', ['The water freezes', 'The particles stick together in larger clumps', 'Nothing, the errors cancel'], 'Unequal pairs create momentum. Use the average of the two pressures.');
 
 floor('board', 'Board & display');
 topic('Memory: SRAM, PSRAM, budgets', 'Byte budgets are exact');
