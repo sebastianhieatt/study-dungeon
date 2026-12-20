@@ -104,6 +104,10 @@ legend { padding: 0 .5rem; }
 .steps { margin: 0; }
 .steps li { margin-left: 1.25rem; }
 
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.tabs button { text-align: center; font: 700 .9375rem var(--px); }
+.tabs [aria-current=page], .door[aria-pressed=true] { border-color: var(--torch); background: var(--stone-up); }
+
 /* Fight */
 .stage {
   position: relative;
@@ -115,16 +119,61 @@ legend { padding: 0 .5rem; }
     radial-gradient(circle at 50% 10%, #6b4a3a, #2b2338 62%);
 }
 .stage > * { position: absolute; }
-.stage .hero { left: 14%; bottom: 16px; }
+.stage .hero { position: absolute; left: 14%; bottom: 16px; }
 .stage .foe { right: 14%; bottom: 16px; }
 .stage .torch { left: 50%; top: 14px; transform: translateX(-50%); animation: flicker 1.1s steps(2) infinite; }
 .stage .pop { font: 700 1.125rem var(--px); top: 10px; right: 12%; color: var(--torch); text-shadow: 2px 2px 0 #17131f; }
 .stage .pop.hurt { left: 12%; right: auto; color: var(--bad); }
-.hero.attack { animation: lunge .35s steps(4); }
 .foe.attack { animation: lunge-back .35s steps(4); }
-.foe.hit, .hero.hit { animation: shake .35s steps(5); }
-.foe.dead { animation: fall .5s steps(5) .2s both; }
+.foe.hit, .hero.hit { animation: shake .35s steps(5) var(--wait, 0s); }
+.foe.dead { animation: fall .5s steps(5) calc(var(--wait, 0s) + .2s) both; }
 @keyframes flicker { 50% { filter: brightness(1.35); } }
+
+/* Player: the box lunges or gets hit, .idle inside it moves all the time. */
+.hero { position: relative; display: block; flex: none; }
+.panel .hero { margin-right: 20px; }
+.idle { display: block; transform-origin: bottom; animation: breathe 1.6s steps(2) infinite; }
+.weapon, .fx { position: absolute; }
+.skin-ranger .fx { transform-origin: top right; animation: sway 1.4s steps(3) infinite; }
+.skin-ninja .idle { animation: crouch 1.2s steps(3) infinite; }
+.skin-ninja .fx { transform-origin: right; animation: flick .5s steps(2) infinite; }
+.skin-wizard .idle { animation: float 2s steps(4) infinite; }
+.skin-wizard .fx, .skin-king .fx { animation: glow 1.2s steps(3) infinite; }
+.skin-skeleton .idle { animation: rattle .9s steps(1) infinite; }
+@keyframes breathe { 50% { transform: scaleY(.96); } }
+@keyframes crouch { 50% { transform: scaleY(.86); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes rattle { 0%, 70% { transform: none; } 76%, 88% { transform: translate(-2px, -1px) rotate(-2deg); } 82%, 94% { transform: translateX(2px) rotate(2deg); } }
+@keyframes sway { 50% { transform: skewX(14deg); } }
+@keyframes flick { 50% { transform: rotate(16deg) scaleX(1.15); } }
+@keyframes glow { 50% { opacity: .15; } }
+
+/* One attack per weapon. --wait: when the blow lands. --fly: distance to the foe. --big: size of a critical hit. */
+.attack .weapon { transform-origin: 20% 80%; animation: big .5s; }
+.with-sword .attack { animation: lunge .35s steps(4); }
+.with-dagger .attack { animation: stabs .5s steps(3); }
+.with-axe .attack { animation: step-in .6s steps(3); }
+.with-axe .attack .weapon { animation: chop .6s steps(4), big .6s; }
+.with-axe:has(.attack) { animation: quake .25s steps(2) var(--wait); }
+.with-bow .attack .weapon { transform-origin: left; animation: draw .4s steps(3), big .55s; }
+.with-staff .attack .weapon { animation: cast .6s steps(3), big .7s; }
+.with-hammer .attack .weapon { transform-origin: center; animation: throw .9s linear, big .9s; }
+.shot { bottom: 42px; opacity: 0; scale: var(--big); }
+.with-bow .shot { animation: fly .22s linear .2s; }
+.with-staff .shot { animation: fireball .5s linear .2s; }
+.with-hammer .shot { bottom: auto; top: 0; transform-origin: top; animation: bolt .3s steps(1) .38s; }
+@keyframes big { 0%, 90% { scale: var(--big); } }
+@keyframes stabs { 0%, 50%, 100% { transform: none; } 25%, 75% { transform: translateX(62px); } }
+@keyframes step-in { 40%, 80% { transform: translateX(44px); } }
+@keyframes chop { 0%, 100% { transform: none; } 35% { transform: rotate(-60deg); } 57%, 82% { transform: rotate(85deg); } }
+@keyframes quake { 25% { translate: 0 5px; } 75% { translate: 0 -4px; } }
+@keyframes draw { 50% { transform: scaleX(.6); } }
+@keyframes cast { 35%, 70% { transform: rotate(28deg); } }
+/* translate, not transform: --big must not stretch the distance. */
+@keyframes throw { 45%, 60% { translate: var(--fly); transform: rotate(720deg); } }
+@keyframes fly { 0%, 100% { opacity: 1; } to { translate: var(--fly); } }
+@keyframes fireball { 0%, 56% { opacity: 1; } 56% { translate: var(--fly); transform: none; } 100% { opacity: 0; translate: var(--fly); transform: scale(3); } }
+@keyframes bolt { 0%, 66% { opacity: 1; } 33%, 100% { opacity: 0; } }
 @keyframes lunge { 50% { transform: translateX(60px); } }
 @keyframes lunge-back { 50% { transform: translateX(-60px); } }
 @keyframes shake { 0%, 100% { filter: none; } 25% { transform: translateX(-5px); filter: brightness(3); } 75% { transform: translateX(5px); } }

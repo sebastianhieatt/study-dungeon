@@ -1,6 +1,6 @@
 (function () {
   const KEY = 'study-dungeon-v1';
-  const { sprite } = Sprites;
+  const { sprite, player } = Sprites;
   const app = document.getElementById('app');
 
   let state = load();
@@ -49,7 +49,7 @@
     show(
       el('div', { class: 'row between' }, el('h1', null, 'Study Dungeon'), purse()),
       el('div', { class: 'panel' },
-        el('div', { class: 'row' }, sprite('hero', 5),
+        el('div', { class: 'row' }, player(state.look, 5),
           el('div', { class: 'grow' },
             el('div', { class: 'label' }, 'Level ' + lvl),
             el('div', { class: 'dim' }, `${to - state.xp} XP to level ${lvl + 1} · ${Game.maxHearts(state.xp)} hearts`),
@@ -270,6 +270,7 @@
     show(
       el('div', { class: 'row between' }, back('Back', leave), purse()),
       el('h1', null, 'Shop'),
+      tabs('Items', leave),
       el('ul', { class: 'list' }, ...Object.entries(Game.SHOP).map(([id, s]) => {
         const full = state.items[id] >= Game.MAX_ITEMS;
         return el('li', { class: 'panel' },
@@ -280,6 +281,83 @@
             on: () => { if (Game.buy(state, id)) { save(); shop(leave); } },
           }, full ? 'Bag is full' : state.gold < s.price ? `Costs ${s.price} gold, you need ${s.price - state.gold} more` : `Buy for ${s.price} gold`));
       })));
+  }
+
+  function tabs(now, leave) {
+    const to = { Items: () => shop(leave), Skins: () => looks('skin', leave), Weapons: () => looks('weapon', leave) };
+    return el('nav', { class: 'tabs', 'aria-label': 'Shop' }, ...Object.entries(to).map(([name, on]) =>
+      el('button', { 'aria-current': name === now ? 'page' : 'false', on }, name)));
+  }
+
+  // Tap a look to see it move, then buy it or put it on.
+  function looks(kind, leave) {
+    const all = Game.LOOKS[kind];
+    let picked = state.look[kind];
+    const stage = el('div', { class: 'stage', 'aria-hidden': 'true' });
+    const gold = el('span');
+    const go = el('button', { class: 'primary', on: () => {
+      if (Game.wear(state, kind, picked) || Game.buyLook(state, kind, picked)) { save(); refresh(); }
+    } });
+    const rows = Object.entries(all).map(([id, l]) => {
+      const tag = el('span', { class: 'label' });
+      const row = el('button', { class: 'door', on: () => { picked = id; refresh(); preview(); } },
+        el('span', { class: 'icon' }, sprite(`${kind}-${id}`, kind === 'skin' ? 3 : 4)),
+        el('span', { class: 'grow' }, el('h2', null, l.name), el('p', { class: 'dim' }, l.text)), tag);
+      return { id, row, tag, price: l.price };
+    });
+    function refresh() {
+      gold.replaceChildren(purse());
+      for (const r of rows) {
+        r.row.setAttribute('aria-pressed', r.id === picked);
+        r.tag.textContent = state.look[kind] === r.id ? 'On' : state.owned[kind].includes(r.id) ? 'Owned' : r.price;
+      }
+      const { name, price } = all[picked];
+      const owned = state.owned[kind].includes(picked);
+      go.disabled = state.look[kind] === picked || (!owned && state.gold < price);
+      go.textContent = state.look[kind] === picked ? `${name} equipped` : owned ? `Equip ${name}`
+        : state.gold < price ? `Costs ${price} gold, you need ${price - state.gold} more` : `Buy for ${price} gold`;
+    }
+    function preview() {
+      const look = { ...state.look, [kind]: picked };
+      const hero = player(look, 6);
+      const foe = sprite('cs1', 5);
+      foe.classList.add('foe');
+      stage.className = 'stage';
+      stage.replaceChildren(hero, foe);
+      if (kind === 'weapon') strike(stage, hero, foe, picked, false, false);
+    }
+    refresh();
+    show(
+      el('div', { class: 'row between' }, back('Back', leave), gold),
+      el('h1', null, 'Shop'),
+      tabs(kind === 'skin' ? 'Skins' : 'Weapons', leave),
+      stage,
+      el('p', { class: 'dim' }, 'Tap one to see it move. Looks do not change how hard you hit.'),
+      el('ul', { class: 'list' }, ...rows.map((r) => el('li', null, r.row))),
+      el('div', { class: 'foot' }, go));
+    preview();
+  }
+
+  // ---- Attack animations: the moves are in style.css, the timing in sprites.js ----
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Plays one attack on a stage that is on the page. Returns how long it takes, in milliseconds.
+  function strike(stage, hero, foe, weapon, crit, down) {
+    const { hit, length, shot } = Sprites.WEAPONS[weapon];
+    const from = hero.offsetLeft + hero.offsetWidth;
+    const target = foe.offsetLeft + foe.offsetWidth / 2;
+    stage.style.setProperty('--wait', hit + 'ms');
+    stage.style.setProperty('--big', crit ? 1.6 : 1);
+    stage.style.setProperty('--fly', target - from - 12 + 'px');
+    if (shot) {
+      const s = sprite('shot-' + weapon, weapon === 'hammer' ? 9 : 4);
+      s.classList.add('shot');
+      s.style.left = (weapon === 'hammer' ? target - 22 : from) + 'px';
+      stage.append(s);
+    }
+    stage.classList.add('with-' + weapon);
+    hero.classList.add('attack');
+    foe.classList.add(down ? 'dead' : 'hit');
+    return length;
   }
 
   // ---- Fight ----
@@ -306,8 +384,7 @@
     if (boss && !boss.met) return bossIntro(leave);
 
     const hearts = el('span', { class: 'row', style: 'gap:3px' });
-    const hero = sprite('hero', 6);
-    hero.classList.add('hero');
+    const hero = player(state.look, 6);
     const foe = boss ? sprite(boss.wing + 'Boss', run.mode === 'final' ? 5 : 4) : sprite(wing, 5);
     foe.classList.add('foe');
     const torch = sprite('torch', 3);
@@ -362,9 +439,9 @@
         practice ? (res.right ? `+${res.xp} XP` : 'Missed')
           : res.right ? (res.crit ? 'Critical! ' : '') + `+${res.gold} gold` : res.blocked ? 'Blocked' : `−${res.hurt} heart${res.hurt > 1 ? 's' : ''}`);
       stage.append(pop);
+      let wait = 0;
       if (res.right) {
-        hero.classList.add('attack');
-        foe.classList.add(!boss || res.over || res.bossDown ? 'dead' : 'hit');
+        wait = strike(stage, hero, foe, state.look.weapon, res.crit, !boss || res.over || res.bossDown);
       } else {
         foe.classList.add('attack');
         hero.classList.add('hit');
@@ -385,7 +462,9 @@
       satchel.remove();
       go.textContent = res.over === 'won' ? 'Claim your reward' : res.over ? 'Continue' : 'Next';
       head.focus({ preventScroll: true });
-      verdict.firstChild.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      // The attack plays out before the page moves down to the explanation.
+      const shown = verdict.firstChild;
+      setTimeout(() => shown.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), calm() ? 0 : wait);
     });
 
     refresh();

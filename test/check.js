@@ -263,6 +263,32 @@ assert.deepStrictEqual(Game.restore(JSON.parse(JSON.stringify(s))).run.boss, s.r
   }
 }
 
+// Looks: pay once, wear what you own, and nothing about a fight changes.
+globalThis.window = globalThis;
+require('../sprites.js');
+for (const [kind, art] of [['skin', Sprites.SKINS], ['weapon', Sprites.WEAPONS]]) {
+  assert.deepStrictEqual(Object.keys(Game.LOOKS[kind]), Object.keys(art), `${kind}: every look needs art`);
+  for (const [id, a] of Object.entries(art)) {
+    for (const g of [a.art, a.fx, a.shot].filter(Boolean)) {
+      const r = g.trim().split('\n');
+      assert(r.every((x) => x.length === r[0].length), `${id}: uneven rows`);
+    }
+    if (kind === 'skin') {
+      const r = a.art.trim().split('\n');
+      assert(r[0].length === 12 && r[r.length - 5][10] !== '.', `${id}: the weapon hand is missing`);
+    }
+  }
+}
+s = Game.restore({ xp: 50, gold: 400 }); // a save from before looks
+assert.deepStrictEqual(s.look, { skin: 'knight', weapon: 'sword' });
+assert(!Game.wear(s, 'skin', 'ninja') && !Game.buyLook(s, 'weapon', 'hammer') && s.gold === 400);
+assert(Game.buyLook(s, 'skin', 'ninja') && s.gold === 100 && s.look.skin === 'ninja');
+assert(!Game.buyLook(s, 'skin', 'ninja') && s.gold === 100, 'never pay twice');
+assert(Game.buyLook(s, 'weapon', 'dagger') && s.gold === 0 && Game.wear(s, 'skin', 'knight'));
+s = Game.restore(JSON.parse(JSON.stringify(s)));
+assert.deepStrictEqual([s.look, s.owned], [{ skin: 'knight', weapon: 'dagger' }, { skin: ['knight', 'ninja'], weapon: ['sword', 'dagger'] }]);
+assert.deepStrictEqual(Game.newState().owned, { skin: ['knight'], weapon: ['sword'] });
+
 // Practice: no hearts or gold, and the saved run comes back.
 s = Game.newState();
 Game.startEndless(s, wings);

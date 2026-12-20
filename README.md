@@ -21,6 +21,7 @@ It has 1,662 questions on 42 floors, 205 of which combine several topics. There 
 - Three right answers in a row land a critical hit, which earns more gold.
 - If you run out of hearts, you keep your XP and gold and try the floor again.
 - The shop sells potions (restore a heart), 50/50 scrolls (remove two wrong options) and shields (block one miss).
+- It also sells 5 skins and 5 weapons, each with its own animation. They only change how you look, not how hard you hit. Tap one to see it move before you buy.
 - The Workshop is a bonus wing about building the water simulation in C. Its floors open when you clear the matching theory floors.
 
 ### Bosses

@@ -118,6 +118,25 @@
     shield: { name: 'Shield', price: 40, text: 'Raise it before you answer. It blocks one miss.' },
   };
   const MAX_ITEMS = 9;
+  // Looks only: nothing here may change a fight. The first of each kind is free.
+  const LOOKS = {
+    skin: {
+      knight: { name: 'Knight', price: 0, text: 'Breathes calmly.' },
+      ranger: { name: 'Ranger', price: 150, text: 'A cloak that sways.' },
+      ninja: { name: 'Ninja', price: 300, text: 'Crouches, with a flicking scarf.' },
+      wizard: { name: 'Wizard', price: 450, text: 'Floats under a glowing hat.' },
+      skeleton: { name: 'Skeleton', price: 600, text: 'Its bones rattle.' },
+      king: { name: 'Golden king', price: 1000, text: 'A crown that sparkles.' },
+    },
+    weapon: {
+      sword: { name: 'Sword', price: 0, text: 'One quick lunge.' },
+      dagger: { name: 'Dagger', price: 100, text: 'Two fast stabs.' },
+      axe: { name: 'Axe', price: 250, text: 'A chop that shakes the room.' },
+      bow: { name: 'Bow', price: 400, text: 'Shoots an arrow from afar.' },
+      staff: { name: 'Magic staff', price: 600, text: 'Throws a fireball that bursts.' },
+      hammer: { name: 'Lightning hammer', price: 900, text: 'Flies out, calls a bolt and returns.' },
+    },
+  };
   const ROOMS_PER_BOSS = 10;
   const PRACTICE = 5;
   const HOLD = 15; // a question you just met stays away for this many questions
@@ -129,6 +148,7 @@
   const newState = () => ({
     xp: 0, gold: 0, items: { potion: 1, scroll: 1, shield: 0 }, seen: {}, topics: {}, clears: {}, tick: 0,
     run: null, parked: null, best: 0, wings: null, crowns: {},
+    look: { skin: 'knight', weapon: 'sword' }, owned: { skin: ['knight'], weapon: ['sword'] },
   });
 
   // Turns saved data into a usable state, including saves from before topics were tracked.
@@ -184,6 +204,20 @@
     state.gold -= s.price;
     state.items[item]++;
     return true;
+  }
+
+  function wear(state, kind, id) {
+    if (!state.owned[kind].includes(id)) return false;
+    state.look[kind] = id;
+    return true;
+  }
+  // A new look is put on straight away.
+  function buyLook(state, kind, id) {
+    const { price } = LOOKS[kind][id];
+    if (state.gold < price || state.owned[kind].includes(id)) return false;
+    state.gold -= price;
+    state.owned[kind].push(id);
+    return wear(state, kind, id);
   }
 
   // ---- Runs: 'floor', 'endless', 'final' or 'practice' ----
@@ -496,8 +530,8 @@
 
   Object.assign(root, { wing, floor, topic, at, combo, mc, tf, out, bug, order, match });
   root.Game = {
-    WINGS, FLOORS, QUESTIONS, TOPICS, MONSTERS, BOSS_HP, FINAL_HP, BOSSES, ROOMS_PER_BOSS, PRACTICE, SHOP, MAX_ITEMS,
-    grade, newState, restore, xpFor, level, maxHearts, floorById, unlocked, finalOpen, moveOf, buy,
+    WINGS, FLOORS, QUESTIONS, TOPICS, MONSTERS, BOSS_HP, FINAL_HP, BOSSES, ROOMS_PER_BOSS, PRACTICE, SHOP, MAX_ITEMS, LOOKS,
+    grade, newState, restore, xpFor, level, maxHearts, floorById, unlocked, finalOpen, moveOf, buy, buyLook, wear,
     startRun, startEndless, startFinal, startPractice, endRun, nextQuestion, inBoss, answer, struggled, campReport,
     usePotion, useShield, useScroll, shuffle,
   };
