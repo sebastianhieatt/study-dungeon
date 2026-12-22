@@ -2,7 +2,7 @@
 
 A pixel-art dungeon crawl for studying computer science, web development, web design and fluid simulation. Right answers hit monsters, wrong answers cost hearts, and each floor ends with a boss. Each wing has a final boss.
 
-It has 1,662 questions on 42 floors, 205 of which combine several topics. There are six types: multiple choice, true/false, code output, bug hunt, ordering and matching. [VETTING.md](VETTING.md) shows how each topic was judged and which question types it got.
+It has 2,243 questions on 42 floors, 457 of which combine several topics. There are six types: multiple choice, true/false, code output, bug hunt, ordering and matching. [VETTING.md](VETTING.md) shows how each topic was judged and which question types it got.
 
 ## Install it on your iPhone
 

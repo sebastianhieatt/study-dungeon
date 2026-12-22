@@ -21,18 +21,18 @@ Of 238 topics, 219 stand alone, 10 are merged into another topic, and 9 are drop
 | C++20 coroutines | Kept, reworked: Coroutines | Good trap questions, but the full example is too long for a phone. Short excerpts instead of the full generator | multiple choice, bug hunt, matching, true/false |
 | async/await is coroutines | Kept: Coroutines | Event-loop order is a classic question | code output, true/false, bug hunt, multiple choice |
 | Coroutines on a microcontroller | Kept: Coroutines | Links coroutines to state machines | multiple choice, matching, true/false, ordering, bug hunt |
-| RAII | Kept: Ownership & smart pointers | Exit-path reasoning suits code questions | multiple choice, code output, ordering, bug hunt |
+| RAII | Kept: Ownership & smart pointers | Exit-path reasoning suits code questions | multiple choice, code output, ordering, bug hunt, true/false |
 | Move semantics | Kept: Ownership & smart pointers | Common misconception: std::move moves | true/false, multiple choice, code output, bug hunt |
-| unique_ptr | Kept: Ownership & smart pointers | Compile-error spotting works well | bug hunt, multiple choice |
+| unique_ptr | Kept: Ownership & smart pointers | Compile-error spotting works well | bug hunt, multiple choice, code output |
 | shared_ptr and its control block | Kept: Ownership & smart pointers | Counting owners gives exact answers | code output, bug hunt, multiple choice, true/false |
 | weak_ptr and cycles | Kept: Ownership & smart pointers | One clear failure with one clear fix | multiple choice, code output, true/false |
-| Intrusive pointers | Kept: Ownership & smart pointers | No Q&A in the notes, but the layout idea is testable | multiple choice, true/false, matching, bug hunt |
+| Intrusive pointers | Kept: Ownership & smart pointers | No Q&A in the notes, but the layout idea is testable | multiple choice, true/false, matching, bug hunt, code output |
 | Rust's borrow checker | Kept: Ownership & smart pointers | Maps neatly onto the C++ types | matching, bug hunt, multiple choice, true/false |
 | The memory hierarchy | Kept: Memory, caches & allocators | Ordering by speed is a natural fit | ordering, multiple choice, true/false |
 | Cache lines and locality | Kept: Memory, caches & allocators | Loop-order questions are short and concrete | multiple choice, true/false, bug hunt |
-| Array of structs vs struct of arrays | Kept: Memory, caches & allocators | Cache-use fractions give exact answers | multiple choice, matching |
+| Array of structs vs struct of arrays | Kept: Memory, caches & allocators | Cache-use fractions give exact answers | multiple choice, matching, true/false |
 | Arena allocators | Kept: Memory, caches & allocators | Alignment arithmetic plus a clear trade-off | multiple choice, code output, true/false, bug hunt |
-| Pool allocators and free lists | Kept: Memory, caches & allocators | The union trick is a good one-liner | multiple choice, bug hunt, ordering |
+| Pool allocators and free lists | Kept: Memory, caches & allocators | The union trick is a good one-liner | multiple choice, bug hunt, ordering, code output, true/false |
 | Small-buffer optimization | Kept: Memory, caches & allocators | One clear fact with a clear trade-off | multiple choice, true/false, matching |
 | Data races | Kept: Atomics & lock-free code | Lost updates are easy to trace | ordering, true/false, multiple choice, bug hunt |
 | Atomics and compare-and-swap | Kept: Atomics & lock-free code | CAS semantics have one right reading | code output, multiple choice, ordering, bug hunt |
@@ -44,26 +44,26 @@ Of 238 topics, 219 stand alone, 10 are merged into another topic, and 9 are drop
 | Skip lists | Kept: Clever data structures | Log-level reasoning | multiple choice, ordering, true/false |
 | Persistent data structures | Kept: Clever data structures | Path copying can be counted | multiple choice, true/false, ordering |
 | Ropes | Kept: Clever data structures | Cost comparison with a flat string | multiple choice, matching, true/false |
-| Union-find with both tricks | Kept: Clever data structures | Famous snippet with one critical line | bug hunt, multiple choice, code output |
-| Fenwick trees | Kept: Clever data structures | Bit arithmetic with exact answers | multiple choice, bug hunt |
+| Union-find with both tricks | Kept: Clever data structures | Famous snippet with one critical line | bug hunt, multiple choice, code output, true/false |
+| Fenwick trees | Kept: Clever data structures | Bit arithmetic with exact answers | multiple choice, bug hunt, code output |
 | Bitboards and bit tricks | Kept: Clever data structures | Short expressions, exact results | matching, code output, multiple choice |
 | constexpr and consteval | Kept: Compile-time C++ | Three similar keywords to tell apart | matching, multiple choice, true/false, code output |
 | Templates are a programming language | Kept: Compile-time C++ | Recursion with an exact result | code output, multiple choice, true/false |
-| Concepts | Kept: Compile-time C++ | No Q&A in the notes, but the purpose is clear | multiple choice, bug hunt, true/false |
-| CRTP: static polymorphism | Kept: Compile-time C++ | Direct contrast with virtual calls | multiple choice, bug hunt, code output |
+| Concepts | Kept: Compile-time C++ | No Q&A in the notes, but the purpose is clear | multiple choice, bug hunt, true/false, code output |
+| CRTP: static polymorphism | Kept: Compile-time C++ | Direct contrast with virtual calls | multiple choice, bug hunt, code output, true/false |
 | Type erasure | Kept, reworked: Compile-time C++ | The idea is testable without the long class. The concept only; the full class does not fit a phone | multiple choice, true/false, ordering |
 | Expression templates | Kept: Compile-time C++ | One precise question about temporaries | multiple choice, ordering, true/false |
 | Closures | Kept: Functional ideas | Classic output puzzle | code output, multiple choice, bug hunt |
-| Tail calls | Kept: Functional ideas | Yes-or-no classification with code | multiple choice, true/false, bug hunt |
+| Tail calls | Kept: Functional ideas | Yes-or-no classification with code | multiple choice, true/false, bug hunt, code output |
 | Continuations and CPS | Kept: Functional ideas | Trace the callbacks | code output, multiple choice, true/false, matching |
 | Lazy evaluation | Kept: Functional ideas | Pipeline output can be worked out by hand | code output, multiple choice, true/false |
-| Memoization and the Y combinator | Kept, reworked: Functional ideas | Memoization is testable and useful. Focuses on memoization; the Y combinator is trivia | multiple choice, bug hunt |
+| Memoization and the Y combinator | Kept, reworked: Functional ideas | Memoization is testable and useful. Focuses on memoization; the Y combinator is trivia | multiple choice, bug hunt, code output |
 | Algebraic data types and pattern matching | Kept: Functional ideas | Counting states gives exact answers | multiple choice, matching, true/false |
-| Garbage collection | Kept: Under the hood | Reachability questions are exact | multiple choice, matching |
+| Garbage collection | Kept: Under the hood | Reachability questions are exact | multiple choice, matching, true/false |
 | Virtual tables | Kept: Under the hood | Object size and call steps | ordering, multiple choice, bug hunt, code output, true/false |
-| Floating-point surprises | Kept: Under the hood | Famous results, easy to verify | code output, multiple choice, bug hunt |
+| Floating-point surprises | Kept: Under the hood | Famous results, easy to verify | code output, multiple choice, bug hunt, true/false |
 | Fixed-point arithmetic | Kept: Under the hood | Conversions with exact integers | multiple choice, bug hunt, code output |
-| Undefined behavior and the optimizer | Kept: Under the hood | Real optimizer surprises | bug hunt, multiple choice |
+| Undefined behavior and the optimizer | Kept: Under the hood | Real optimizer surprises | bug hunt, multiple choice, true/false |
 | JIT compilers and hidden classes | Kept: Under the hood | A practical rule with a clear why | multiple choice, ordering, true/false, bug hunt |
 
 ## CS Concepts 2
@@ -71,23 +71,23 @@ Of 238 topics, 219 stand alone, 10 are merged into another topic, and 9 are drop
 | Topic | Verdict | Reason | Question types |
 |---|---|---|---|
 | What makes a good hash | Kept: Hashing tricks | Spotting a bad hash is a concrete skill | multiple choice, true/false |
-| Open addressing and Robin Hood hashing | Kept: Hashing tricks | Deletion trap plus a hand-traceable probe | multiple choice, bug hunt |
+| Open addressing and Robin Hood hashing | Kept: Hashing tricks | Deletion trap plus a hand-traceable probe | multiple choice, bug hunt, true/false |
 | Cuckoo hashing | Kept: Hashing tricks | Exact worst-case bound | multiple choice, ordering, true/false |
-| Rolling hashes and Rabin-Karp | Kept: Hashing tricks | Small hash sums can be done by hand | multiple choice, ordering, bug hunt |
-| Consistent hashing | Kept: Hashing tricks | Fractions of moved keys are exact | multiple choice |
+| Rolling hashes and Rabin-Karp | Kept: Hashing tricks | Small hash sums can be done by hand | multiple choice, ordering, bug hunt, code output |
+| Consistent hashing | Kept: Hashing tricks | Fractions of moved keys are exact | multiple choice, true/false |
 | HyperLogLog | Kept: Hashing tricks | Probability reasoning with powers of two | multiple choice, true/false |
 | Las Vegas vs Monte Carlo | Kept: Randomized algorithms | Clean classification | matching, multiple choice, true/false |
-| Fisher-Yates shuffle | Kept: Randomized algorithms | A famous one-line bug | bug hunt, multiple choice, ordering, code output |
-| Reservoir sampling | Kept: Randomized algorithms | Exact probabilities | multiple choice, bug hunt, ordering |
-| Quickselect | Kept: Randomized algorithms | Complexity from a visible sum | multiple choice, true/false |
-| Treaps | Kept: Randomized algorithms | Two invariants to keep apart | matching, multiple choice, bug hunt |
-| Miller-Rabin primality | Kept: Randomized algorithms | Explains why the simple test fails | multiple choice, true/false, bug hunt |
+| Fisher-Yates shuffle | Kept: Randomized algorithms | A famous one-line bug | bug hunt, multiple choice, ordering, code output, true/false |
+| Reservoir sampling | Kept: Randomized algorithms | Exact probabilities | multiple choice, bug hunt, ordering, true/false |
+| Quickselect | Kept: Randomized algorithms | Complexity from a visible sum | multiple choice, true/false, code output |
+| Treaps | Kept: Randomized algorithms | Two invariants to keep apart | matching, multiple choice, bug hunt, true/false |
+| Miller-Rabin primality | Kept: Randomized algorithms | Explains why the simple test fails | multiple choice, true/false, bug hunt, code output |
 | Where randomness comes from | Kept: Randomized algorithms | Security-relevant choice | multiple choice, true/false, matching, bug hunt |
 | The pipeline | Kept: Parsers & interpreters | A true pipeline, so ordering fits | ordering, multiple choice, matching, true/false |
 | Tokenizing | Kept: Parsers & interpreters | Maximal munch has one right answer | multiple choice, bug hunt, true/false, code output |
-| Grammars | Kept: Parsers & interpreters | Precedence from nesting | multiple choice |
-| Recursive descent | Kept: Parsers & interpreters | Tap-the-line works on a short parser | bug hunt, multiple choice, ordering, true/false |
-| Pratt parsing | Kept: Parsers & interpreters | Associativity can be computed | multiple choice, ordering |
+| Grammars | Kept: Parsers & interpreters | Precedence from nesting | multiple choice, true/false |
+| Recursive descent | Kept: Parsers & interpreters | Tap-the-line works on a short parser | bug hunt, multiple choice, ordering, true/false, code output |
+| Pratt parsing | Kept: Parsers & interpreters | Associativity can be computed | multiple choice, ordering, true/false |
 | Tree-walking interpreters | Kept: Parsers & interpreters | Scopes and evaluation order | multiple choice, true/false, code output |
 | Bytecode virtual machines | Kept: Parsers & interpreters | A small VM can be run by hand | ordering, code output, matching, bug hunt, multiple choice |
 | Why bits flip | Kept: Error detection | Detect-or-correct decisions | multiple choice, true/false, matching |
@@ -96,32 +96,32 @@ Of 238 topics, 219 stand alone, 10 are merged into another topic, and 9 are drop
 | CRC | Kept: Error detection | Short routine with one critical line | bug hunt, true/false, multiple choice |
 | Hamming codes | Kept: Error detection | The error position can be computed | multiple choice |
 | Reed-Solomon in one page | Kept: Error detection | n − k arithmetic | multiple choice, true/false |
-| Gray code | Kept: Error detection | Formula with exact output | multiple choice, code output |
+| Gray code | Kept: Error detection | Formula with exact output | multiple choice, code output, true/false |
 | XOR and the one-time pad | Kept: Ideas behind crypto | One property, one fatal mistake | multiple choice, code output, true/false |
 | Cryptographic hash functions | Kept: Ideas behind crypto | Three properties that get confused | matching, multiple choice |
 | Modular arithmetic toolkit | Kept: Ideas behind crypto | Small numbers work by hand | multiple choice, code output, bug hunt |
 | Diffie-Hellman key exchange | Kept: Ideas behind crypto | Tiny-number exchange is checkable | multiple choice, ordering, true/false |
 | RSA with tiny numbers | Kept: Ideas behind crypto | φ(n) and key roles are exact | multiple choice, ordering, true/false |
 | Digital signatures | Kept: Ideas behind crypto | Which key does what is a classic mix-up | matching, true/false, ordering, multiple choice |
-| Merkle trees | Kept: Ideas behind crypto | Proof size is a logarithm | multiple choice, ordering |
+| Merkle trees | Kept: Ideas behind crypto | Proof size is a logarithm | multiple choice, ordering, true/false |
 | The fallacies | Kept: Distributed systems | A forced "you cannot know" answer | multiple choice, true/false, ordering |
-| Idempotency and retries | Kept: Distributed systems | Classification and backoff | multiple choice, ordering, bug hunt |
-| Logical clocks | Kept: Distributed systems | Clock values can be computed | multiple choice, true/false |
+| Idempotency and retries | Kept: Distributed systems | Classification and backoff | multiple choice, ordering, bug hunt, true/false |
+| Logical clocks | Kept: Distributed systems | Clock values can be computed | multiple choice, true/false, code output |
 | The CAP theorem | Kept: Distributed systems | Often misquoted, so a good trap | multiple choice, matching, true/false |
 | Consensus and Raft | Kept: Distributed systems | Majority arithmetic | multiple choice, ordering |
 | CRDTs | Kept: Distributed systems | A merge you can do in your head | multiple choice, code output, true/false |
 | Turing machines | Kept: Computability & complexity | One defining difference from automata | multiple choice, true/false |
 | Turing completeness in odd places | Kept: Computability & complexity | Surprising true-or-false items | true/false, multiple choice |
 | The halting problem | Kept: Computability & complexity | A short proof to put in order | ordering, true/false, multiple choice |
-| P, NP and NP-complete | Kept: Computability & complexity | Sort famous problems | multiple choice, matching |
+| P, NP and NP-complete | Kept: Computability & complexity | Sort famous problems | multiple choice, matching, true/false |
 | Reductions | Kept: Computability & complexity | Direction errors are the whole lesson | multiple choice, true/false, ordering |
 | Amortized analysis | Kept: Computability & complexity | Growth strategies compared | multiple choice, true/false |
-| Approximation and pseudo-polynomial time | Kept: Computability & complexity | Explains a common paradox | multiple choice, ordering |
-| Entropy | Kept: Compression | Small sums with exact answers | multiple choice |
+| Approximation and pseudo-polynomial time | Kept: Computability & complexity | Explains a common paradox | multiple choice, ordering, true/false |
+| Entropy | Kept: Compression | Small sums with exact answers | multiple choice, true/false |
 | Run-length and delta encoding | Kept: Compression | Encode by hand | multiple choice, true/false, code output |
-| Huffman coding | Kept: Compression | Greedy build gives exact totals | multiple choice, bug hunt, ordering |
-| LZ77 and dictionaries | Kept: Compression | Overlapping copies are a nice trap | multiple choice, code output |
-| How DEFLATE combines them | Kept: Compression | Two stages in a fixed order | ordering, multiple choice, matching |
+| Huffman coding | Kept: Compression | Greedy build gives exact totals | multiple choice, bug hunt, ordering, code output |
+| LZ77 and dictionaries | Kept: Compression | Overlapping copies are a nice trap | multiple choice, code output, true/false |
+| How DEFLATE combines them | Kept: Compression | Two stages in a fixed order | ordering, multiple choice, matching, true/false |
 | Lossy compression | Kept: Compression | JPEG steps order well | ordering, multiple choice, matching, true/false |
 
 ## Web Dev
@@ -130,11 +130,11 @@ Of 238 topics, 219 stand alone, 10 are merged into another topic, and 9 are drop
 |---|---|---|---|
 | Requests and responses | Kept: HTTP | Message layout is fixed and orderable | ordering, multiple choice, true/false, code output |
 | Methods and status codes | Kept: HTTP | A natural matching set | matching, multiple choice, true/false |
-| Redirects and Post/Redirect/Get | Kept: HTTP | A missing exit is a perfect bug hunt | bug hunt, ordering, multiple choice |
+| Redirects and Post/Redirect/Get | Kept: HTTP | A missing exit is a perfect bug hunt | bug hunt, ordering, multiple choice, true/false |
 | Cookies and sessions under the hood | Kept: HTTP | Cookie flags are easily confused | matching, multiple choice, bug hunt |
 | Seeing it yourself in DevTools | Kept: HTTP | Diagnosis questions suit it | multiple choice, true/false |
-| One script per action | Kept: Logins & web security | Fail-closed logic reads well as code | multiple choice, bug hunt |
-| Guarding pages | Kept: Logins & web security | Ownership checks are concrete | bug hunt, multiple choice |
+| One script per action | Kept: Logins & web security | Fail-closed logic reads well as code | multiple choice, bug hunt, true/false |
+| Guarding pages | Kept: Logins & web security | Ownership checks are concrete | bug hunt, multiple choice, true/false |
 | Session fixation and logout | Kept: Logins & web security | One attack, one fix | multiple choice, ordering, bug hunt, true/false |
 | XSS and output escaping | Kept: Logins & web security | Escaping versus prepared statements | true/false, bug hunt, multiple choice |
 | CSRF tokens | Kept: Logins & web security | Why each piece is needed | multiple choice, ordering, bug hunt, true/false |
@@ -147,16 +147,16 @@ Of 238 topics, 219 stand alone, 10 are merged into another topic, and 9 are drop
 | Transactions and atomic updates | Kept: Databases | Lost update is traceable | multiple choice, true/false, bug hunt, ordering |
 | Query count and N+1 | Kept: Databases | Counting queries is exact | multiple choice, bug hunt |
 | Migrations: changing a live schema | Kept: Databases | One rule with a clear reason | multiple choice, true/false, ordering |
-| A correct HTML skeleton | Kept: HTML & JavaScript | Order and placement are checkable | multiple choice, bug hunt, ordering |
+| A correct HTML skeleton | Kept: HTML & JavaScript | Order and placement are checkable | multiple choice, bug hunt, ordering, true/false |
 | Variables, scope and modules | Kept: HTML & JavaScript | Global leaks show up in output | code output, multiple choice, bug hunt |
 | The DOM and events | Kept: HTML & JavaScript | Event choice affects real users | multiple choice, true/false, bug hunt |
-| Passing server data to JavaScript | Kept: HTML & JavaScript | Subtle injection bug, very testable | multiple choice, bug hunt, code output |
+| Passing server data to JavaScript | Kept: HTML & JavaScript | Subtle injection bug, very testable | multiple choice, bug hunt, code output, true/false |
 | Fetch and JSON APIs | Kept: HTML & JavaScript | fetch and errors is a classic trap | multiple choice, bug hunt, ordering |
 | Progressive enhancement | Kept: HTML & JavaScript | One principle, clear scenario | multiple choice, true/false, ordering |
 | Keep private code out of the web root | Kept: Structure & deployment | Place-the-file questions | multiple choice, true/false |
 | Configuration and secrets | Kept: Structure & deployment | Order of response matters | ordering, true/false, multiple choice, bug hunt |
 | Running locally | Kept: Structure & deployment | Settings per environment | matching, multiple choice, true/false |
-| Deploying with confidence | Kept: Structure & deployment | Why tags help when things break | ordering, multiple choice |
+| Deploying with confidence | Kept: Structure & deployment | Why tags help when things break | ordering, multiple choice, true/false |
 | HTTPS and production settings | Kept: Structure & deployment | Headers map to effects | matching, multiple choice, true/false |
 | The path of a request through a site | Merged into: HTTP | The general steps are useful; the details were about one site | – |
 | Data patterns in a text game | Merged into: Databases | Template rows and item use work as generic game questions | – |
@@ -178,7 +178,7 @@ Of 238 topics, 219 stand alone, 10 are merged into another topic, and 9 are drop
 | Typography | Kept: A visual system | A ratio scale gives numbers | multiple choice, true/false |
 | Color and contrast | Kept: A visual system | WCAG thresholds are exact | matching, multiple choice, bug hunt |
 | Spacing and hierarchy | Kept: A visual system | Which-is-better questions | multiple choice, true/false |
-| Components instead of copies | Kept: A visual system | Specificity has a definite winner | code output, multiple choice |
+| Components instead of copies | Kept: A visual system | Specificity has a definite winner | code output, multiple choice, true/false |
 | When motion helps | Kept: Motion & interaction | Scenario decisions | multiple choice, true/false |
 | What to animate (and what not to) | Kept: Motion & interaction | Cheap versus expensive properties | multiple choice, bug hunt |
 | Timing and easing | Kept: Motion & interaction | Direction decides the curve | matching, multiple choice, true/false, code output |
@@ -290,51 +290,51 @@ Bosses and deep endless rooms ask questions that join topics. A question counts 
 
 | Wing | Joins topics of | Questions | Question types |
 |---|---|---|---|
-| CS Concepts | Coroutines | 4 | bug hunt, code output, multiple choice |
-| CS Concepts | Ownership & smart pointers | 4 | code output, multiple choice |
-| CS Concepts | Memory, caches & allocators | 4 | multiple choice, code output |
-| CS Concepts | Atomics & lock-free code | 4 | bug hunt, multiple choice, matching |
-| CS Concepts | Clever data structures | 4 | code output, multiple choice |
-| CS Concepts | Compile-time C++ | 4 | code output, multiple choice, matching |
-| CS Concepts | Functional ideas | 4 | code output, multiple choice |
-| CS Concepts | Under the hood | 4 | code output, ordering, multiple choice |
+| CS Concepts | Coroutines | 10 | bug hunt, code output, multiple choice, matching |
+| CS Concepts | Ownership & smart pointers | 10 | code output, multiple choice, bug hunt |
+| CS Concepts | Memory, caches & allocators | 10 | multiple choice, code output |
+| CS Concepts | Atomics & lock-free code | 10 | bug hunt, multiple choice, matching, ordering |
+| CS Concepts | Clever data structures | 10 | code output, multiple choice |
+| CS Concepts | Compile-time C++ | 10 | code output, multiple choice, matching |
+| CS Concepts | Functional ideas | 10 | code output, multiple choice |
+| CS Concepts | Under the hood | 10 | code output, ordering, multiple choice |
 | CS Concepts | Different floors | 6 | multiple choice, code output |
-| CS Concepts 2 | Hashing tricks | 4 | multiple choice |
-| CS Concepts 2 | Randomized algorithms | 4 | multiple choice, bug hunt |
-| CS Concepts 2 | Parsers & interpreters | 4 | multiple choice, code output, ordering |
-| CS Concepts 2 | Error detection | 4 | multiple choice, code output, matching |
-| CS Concepts 2 | Ideas behind crypto | 4 | multiple choice |
-| CS Concepts 2 | Distributed systems | 4 | code output, multiple choice, ordering |
-| CS Concepts 2 | Computability & complexity | 4 | multiple choice |
-| CS Concepts 2 | Compression | 4 | ordering, multiple choice |
+| CS Concepts 2 | Hashing tricks | 10 | multiple choice, matching, code output |
+| CS Concepts 2 | Randomized algorithms | 10 | multiple choice, bug hunt |
+| CS Concepts 2 | Parsers & interpreters | 10 | multiple choice, code output, ordering, matching |
+| CS Concepts 2 | Error detection | 10 | multiple choice, code output, matching |
+| CS Concepts 2 | Ideas behind crypto | 10 | multiple choice, code output |
+| CS Concepts 2 | Distributed systems | 10 | code output, multiple choice, ordering |
+| CS Concepts 2 | Computability & complexity | 10 | multiple choice |
+| CS Concepts 2 | Compression | 10 | ordering, multiple choice, code output |
 | CS Concepts 2 | Different floors | 7 | multiple choice, matching, ordering |
-| Web Dev | HTTP | 4 | ordering, bug hunt, multiple choice |
-| Web Dev | Logins & web security | 4 | bug hunt, multiple choice |
-| Web Dev | Databases | 4 | bug hunt, multiple choice |
-| Web Dev | HTML & JavaScript | 4 | bug hunt, multiple choice, code output |
-| Web Dev | Structure & deployment | 4 | multiple choice |
+| Web Dev | HTTP | 10 | ordering, bug hunt, multiple choice |
+| Web Dev | Logins & web security | 10 | bug hunt, multiple choice |
+| Web Dev | Databases | 10 | bug hunt, multiple choice |
+| Web Dev | HTML & JavaScript | 10 | bug hunt, multiple choice, code output |
+| Web Dev | Structure & deployment | 10 | multiple choice |
 | Web Dev | Different floors | 6 | matching, multiple choice, ordering, bug hunt |
-| Web Design | Layout & responsive design | 4 | code output, multiple choice, bug hunt |
-| Web Design | A visual system | 4 | multiple choice, code output |
-| Web Design | Motion & interaction | 4 | bug hunt, code output, multiple choice, matching |
-| Web Design | Forms & accessibility | 4 | multiple choice, bug hunt, matching |
-| Web Design | Design process | 4 | ordering, multiple choice |
+| Web Design | Layout & responsive design | 10 | code output, multiple choice, bug hunt |
+| Web Design | A visual system | 10 | multiple choice, code output |
+| Web Design | Motion & interaction | 10 | bug hunt, code output, multiple choice, matching, ordering |
+| Web Design | Forms & accessibility | 10 | multiple choice, bug hunt, matching |
+| Web Design | Design process | 10 | ordering, multiple choice |
 | Web Design | Different floors | 6 | multiple choice, code output, ordering, matching |
-| Fluid Simulation | Calculus bridge | 4 | multiple choice, code output, matching |
-| Fluid Simulation | Fields & differential equations | 4 | multiple choice, bug hunt |
-| Fluid Simulation | Fluid physics & grids | 4 | multiple choice, matching, bug hunt |
-| Fluid Simulation | Stable Fluids | 4 | multiple choice, bug hunt |
-| Fluid Simulation | Water in a tank | 4 | multiple choice, matching |
-| Fluid Simulation | Board & display | 4 | multiple choice, bug hunt |
-| Fluid Simulation | Into 3D | 4 | multiple choice, ordering |
-| Fluid Simulation | Light & water | 4 | multiple choice, bug hunt |
-| Fluid Simulation | C for simulations | 4 | bug hunt, multiple choice, code output |
-| Fluid Simulation | Toolchain & sensor | 4 | multiple choice, bug hunt, ordering |
+| Fluid Simulation | Calculus bridge | 10 | multiple choice, code output, matching |
+| Fluid Simulation | Fields & differential equations | 10 | multiple choice, bug hunt |
+| Fluid Simulation | Fluid physics & grids | 10 | multiple choice, matching, bug hunt, code output |
+| Fluid Simulation | Stable Fluids | 10 | multiple choice, bug hunt, ordering, code output |
+| Fluid Simulation | Water in a tank | 10 | multiple choice, matching, code output |
+| Fluid Simulation | Board & display | 10 | multiple choice, bug hunt, code output |
+| Fluid Simulation | Into 3D | 10 | multiple choice, ordering |
+| Fluid Simulation | Light & water | 10 | multiple choice, bug hunt |
+| Fluid Simulation | C for simulations | 10 | bug hunt, multiple choice, code output |
+| Fluid Simulation | Toolchain & sensor | 10 | multiple choice, bug hunt, ordering, code output |
 | Fluid Simulation | Different floors | 6 | ordering, matching, multiple choice |
-| Workshop (bonus) | Particles & walls | 4 | multiple choice, bug hunt |
-| Workshop (bonus) | Stable Fluids in C | 4 | bug hunt, matching, multiple choice |
-| Workshop (bonus) | FLIP in C | 4 | multiple choice, bug hunt |
-| Workshop (bonus) | Onto the board | 4 | bug hunt, multiple choice |
-| Workshop (bonus) | The 3D solver | 4 | multiple choice, bug hunt |
-| Workshop (bonus) | Lighting the water | 4 | ordering, bug hunt, multiple choice |
+| Workshop (bonus) | Particles & walls | 10 | multiple choice, bug hunt, code output |
+| Workshop (bonus) | Stable Fluids in C | 10 | bug hunt, matching, multiple choice, code output, ordering |
+| Workshop (bonus) | FLIP in C | 10 | multiple choice, bug hunt, code output |
+| Workshop (bonus) | Onto the board | 10 | bug hunt, multiple choice |
+| Workshop (bonus) | The 3D solver | 10 | multiple choice, bug hunt, code output |
+| Workshop (bonus) | Lighting the water | 10 | ordering, bug hunt, multiple choice |
 | Workshop (bonus) | Different floors | 6 | multiple choice, matching, ordering |

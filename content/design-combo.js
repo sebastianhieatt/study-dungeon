@@ -141,3 +141,129 @@ order('Build a booking form mobile-first. Put the steps in order.', ['Write down
 combo(['motion/What to', 'layout/Responsive', 'visual/Design tokens', 'forms/Semantic']);
 match('Match each symptom to its cause.', [['Text jitters while a panel opens', 'The panel animates `width`'], ['The second line of a title is cut off', 'A fixed `height` on the title'], ['A new brand colour needs 40 edits', 'Raw colours in place of tokens'], ['The Tab key skips the menu button', 'The button is a `<div>`']],
   'Four different floors, one habit: let the browser and the system do the work, and do not fix a size, a colour or a role by hand.');
+
+// ---- Third batch: 10 per floor ----
+combo(['layout/The box model', 'layout/CSS Grid']);
+mc('A grid has `grid-template-columns: repeat(3, 100px)`. Each item sets `width: 100px; padding: 10px` with the default `content-box`. What happens?', 'Each item is 120px wide and overflows its column',
+  ['Each fits its 100px column exactly, padding and all', 'The grid adds a fourth column', 'The padding is ignored'],
+  'Padding is added to the 100px content. With `border-box`, or no width at all, items fit their cells.');
+combo(['layout/Flexbox', 'layout/The box model']);
+mc('A flex row has three 200px children with 20px side padding each, in a 700px container that does not wrap. Box sizing is `content-box`. What happens?', 'They shrink to fit, as flex items can shrink',
+  ['They overflow the container by exactly 20px', 'They wrap onto two lines', 'They keep 240px each and overlap'],
+  'They want 3 × 240 = 720px. `flex-shrink` defaults to 1, so each gives up some width to fit in 700px.');
+combo(['layout/Responsive', 'layout/Media']);
+mc('A title uses `font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem)`. What does that mean for breakpoints?', 'It needs none: the size scales between the limits',
+  ['It needs one per device', 'It only works when it sits inside a media query', 'It turns off below 40rem'],
+  'Fluid sizing removes many media queries. Keep queries for real layout changes, like stacking columns.');
+combo(['layout/CSS Grid', 'layout/Media']);
+mc('A grid uses `repeat(auto-fill, minmax(16rem, 1fr))`. Is a media query still needed to drop to one column on phones?', 'No: below 32rem only one column fits',
+  ['Yes, always', 'Only on iPhones', 'Yes, as `fr` units ignore the screen’s width'],
+  'Columns need at least 16rem each, so the grid counts how many fit. Narrow screens get one.');
+combo(['layout/Flexbox', 'layout/Responsive']);
+mc('A card has `width: min(100% - 2rem, 34rem)`. How wide is it on a 400px screen, with 1rem = 16px?', '368px',
+  ['400px', '544px', '34px'], '100% − 2rem = 400 − 32 = 368px, which is less than 34rem (544px), so `min` picks 368px.');
+combo(['layout/The box model', 'layout/Responsive']);
+mc('A title has `height: 45px; overflow: hidden` and 40px text. On a phone it wraps to two lines. What happens?', 'The second line is cut off',
+  ['The box grows to fit', 'The text shrinks to fit', 'A scroll bar appears inside the title'],
+  'A fixed height does not grow, and `overflow: hidden` hides the rest. Leave height off anything that holds text.');
+
+combo(['visual/Color', 'visual/Design tokens']);
+mc('A dark theme swaps `--surface` to near black, but `--ink` stays black. What breaks?', 'Text becomes unreadable on the new surface',
+  ['Nothing, as the tokens adjust their own contrast', 'The page stops loading', 'Only the links change'],
+  'Tokens change values, not contrast. Every text and surface pair must be checked again for 4.5:1.');
+combo(['visual/Typography', 'visual/Spacing']);
+mc('With a type scale of ratio 1.25 from 16px, what size is step 2?', '25px',
+  ['20px', '24px', '32px'], 'Step 1 is 16 × 1.25 = 20px; step 2 is 20 × 1.25 = 25px. A scale makes sizes repeatable, just as a spacing scale does for gaps.');
+combo(['visual/Components', 'visual/Color']);
+mc('`.button` has dark text on a light red. A designer makes `.button.danger` a deep red but keeps the dark text. What should you check?', 'Contrast: dark text on deep red may fail 4.5:1',
+  ['The specificity of the two classes, in case one loses', 'The font file size', 'Whether red is allowed'],
+  'The variant changes one colour, so its text colour must be checked again. White text often suits the deep red.');
+combo(['visual/Spacing', 'visual/Components']);
+mc('Every card uses `margin: 7px` here, `10px` there and `30px` elsewhere. What fixes this most cleanly?', 'One `.card` class using gaps from a scale',
+  ['Pick the most common value and copy it to every card', 'Remove all margins', 'Use `!important` on the largest'],
+  'The component holds the spacing once, and the scale makes the values match across pages.');
+combo(['visual/Color', 'visual/Typography']);
+mc('A 20px bold heading has a contrast of 3.5:1. Does it pass?', 'Yes, as bold text from 18.7px counts as large',
+  ['No, as all text, at any size, needs at least 4.5:1', 'No, as headings need 7:1', 'Only on a white background'],
+  'Large text needs 3:1. Normal-sized text at 3.5:1 would fail.');
+combo(['visual/Design tokens', 'visual/Components']);
+out('What colour is the danger button’s background?', `:root { --accent: orange; }
+.button { background: var(--accent); }
+.danger { --accent: crimson; }
+
+<button class="button danger">`, 'crimson', ['orange', 'transparent', 'black'],
+  'The variable is set again on the element itself, and `var()` reads the nearest value. The variant changes one token instead of the rule.');
+
+combo(['motion/Timing', 'motion/Reduced']);
+mc('Under reduced motion, the rule sets `transition-duration: 0.01ms`. Why not `0`?', 'So `transitionend` events still fire for scripts',
+  ['Browsers ignore 0', 'Zero makes the page flicker', 'It is required by the CSS specification for media queries'],
+  'Code that waits for a transition to end would hang with no transition at all. A tiny duration keeps it working.');
+combo(['motion/What to animate', 'motion/Timing']);
+mc('A menu fades in with `opacity` over 2 seconds, `linear`. What is wrong?', 'Too slow and mechanical; aim for 200ms ease-out',
+  ['Opacity is costly to animate, as it forces a new layout', 'Menus must not fade', 'It should animate `display`'],
+  'The property is cheap, but the timing is wrong: UI changes should be quick and ease out.');
+combo(['motion/Interaction', 'motion/Reduced']);
+mc('Under reduced motion, a button loses its press-down animation. What should still show that it was pressed?', 'A colour or shadow change',
+  ['Nothing at all', 'A full-screen flash', 'A delay before the action'],
+  'Reduced motion removes movement, not feedback. Fades and colour changes are usually fine.');
+combo(['motion/When', 'motion/What to animate']);
+mc('A "card added" highlight should explain what changed without slowing the page. Which fits best?', 'A brief `opacity` and `transform` pop on that card',
+  ['A width animation on the whole list, so it grows', 'A 2-second slide of the whole page', 'No feedback at all'],
+  'It points at the change, lasts a moment and uses cheap properties.');
+combo(['motion/Interaction', 'motion/Timing']);
+mc('Hover colour changes on buttons feel sluggish at 400 ms. What duration suits feedback?', 'About 100–200 ms',
+  ['About 1 second', 'Exactly 400 ms', 'No transition, ever'],
+  'Feedback must feel instant. Longer times suit bigger changes, such as panels.');
+combo(['motion/What to animate', 'motion/Reduced']);
+order('Order a cheap, considerate entrance animation for cards.', ['Use `@keyframes` with `opacity` and `transform`', 'Stagger cards with a small `animation-delay`', 'Keep it short, under about 400 ms', 'Turn it off under `prefers-reduced-motion`'],
+  'Cheap properties first, then timing, then the reduced-motion override that beats them all.');
+
+combo(['forms/Designing', 'forms/Semantic']);
+mc('A radio group asks "Which plan?" with three options. What is the best markup?', '`<fieldset>` with `<legend>Which plan?</legend>`',
+  ['A `<div>` with a bold heading above the three options', 'Three `<h3>` tags', 'A `<table>` of options'],
+  'Screen readers read the legend as the question for each option.');
+combo(['forms/Error', 'forms/Testing']);
+mc('An error message appears after `fetch`, but VoiceOver says nothing. What is missing?', 'A live region such as `role="alert"`',
+  ['A larger font', 'A red border', '`tabindex="-1"` on the form'],
+  'New text is only read out when it is inside a live region, or when focus moves to it.');
+combo(['forms/Designing', 'forms/Error']);
+mc('A sign-up field needs at least 12 characters. When should the rule be shown?', 'Before typing, under the field',
+  ['Only after a failed submit, next to the button', 'Only in the server log', 'In a pop-up on page load'],
+  'Explaining the rule first prevents the error. Link the hint with `aria-describedby` too.');
+combo(['forms/Semantic', 'forms/Testing']);
+mc('A "button" is a `<div onclick>`. Which test finds that most quickly?', 'The keyboard test: Tab cannot reach it',
+  ['An automated Lighthouse colour and contrast check', 'A 200% zoom test', 'A spell check'],
+  'A `<div>` is not focusable and ignores Enter and Space. A real `<button>` gets all of that for free.');
+combo(['forms/Testing', 'forms/Designing']);
+mc('Three radio buttons share `id="plan"`, each with `<label for="plan">`. What does clicking the third label do?', 'Selects the first radio',
+  ['Selects the third radio', 'Selects all three', 'Nothing at all'],
+  '`for` points at the first element with that id. Unique ids, or labels that wrap their inputs, fix it.');
+combo(['forms/Error', 'forms/Semantic']);
+mc('After a failed submit, the error summary is in a `<div>` at the top. How can keyboard users get to it at once?', 'Move focus to it, with a heading inside',
+  ['Make it blink so that people notice it is there', 'Put it in the footer', 'Use a larger font only'],
+  'Focus takes them there and the heading names it, so screen readers read it out too.');
+
+combo(['process/Critiquing', 'process/Visual direction']);
+mc('The squint test shows every card equally loud, and the main action blends in. What fixes both?', 'Quieter cards and one bold primary button',
+  ['More colours on each card', 'Thicker outlines everywhere', 'Bigger text for everything, so all of it is easy to read'],
+  'Hierarchy needs contrast between parts. When everything shouts, nothing stands out.');
+combo(['process/Start from the', 'process/Critiquing']);
+mc('The Tools table has no rows, and the page shows an empty card. What does the user’s task suggest?', 'A short "No tools yet" note with a next step',
+  ['Hide the page', 'Show a loading spinner until a tool is added', 'Leave the card empty'],
+  'The empty state should still help the user do their task, or tell them what to do next.');
+combo(['process/Sketch', 'process/Visual direction']);
+mc('A wireframe in grey looks flat and confusing. What should you do before adding colour?', 'Fix the hierarchy with size, weight and space',
+  ['Add the brand colours to make it look finished', 'Add more borders', 'Skip to the final design'],
+  'Colour can hide a weak layout. If it works in grey, the style will only help it.');
+combo(['process/Start from the', 'process/Sketch']);
+mc('A sketch is ready for a page people use to find one tool fast. Which question should it answer first?', 'Can you spot the tool you want at a glance?',
+  ['Which font looks best?', 'Which background gradient suits the brand best?', 'How do the cards animate?'],
+  'Sketches settle the task and the layout. Fonts, colours and motion come later.');
+combo(['process/Critiquing', 'process/Start from the']);
+mc('A redesign uses a stretched link so the whole card is clickable. Why not wrap the whole card in `<a>`?', 'Screen readers would read the whole card as the link',
+  ['Cards cannot contain links inside headings', 'It breaks the grid', 'Links cannot have padding'],
+  'The stretched link keeps the link name short, just the tool name, while the whole card still works.');
+combo(['process/Visual direction', 'process/Sketch']);
+mc('Halfway through styling, you decide on rounded corners for some cards only. What does the design process say?', 'Pick values from your radius tokens and apply them everywhere',
+  ['Mix corners for variety, so the cards feel less repetitive', 'Leave it to each page', 'Decide again for each card'],
+  'Same thing, same look. A direction set once guides every later choice.');

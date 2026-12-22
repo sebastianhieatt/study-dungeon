@@ -197,3 +197,237 @@ mc('You give the top half of a Gauss–Seidel sweep to core 0 and the bottom hal
 combo(['board/Memory', 'board/Drawing', 'light/Fitting']);
 match('Match each piece of data to the best memory on the board.', [['An 80 KB grid that every step reads at random', 'Internal SRAM'], ['A 424 KB picture of the full screen', 'PSRAM'], ['The strip that is being sent to the panel', 'DMA-capable RAM'], ['A picture of the tank that never changes', 'Flash']],
   'The hottest data gets the fastest memory. The full picture does not fit inside. DMA needs its own kind of buffer, and constants need no RAM at all.');
+
+// ---- Third batch: 10 per floor ----
+combo(['calc/Derivatives', 'calc/Second derivatives']);
+out('f(x) = x³, x = 2, h = 0.1. What does this print?', `double f(double x) { return x * x * x; }
+
+double h = 0.1, x = 2;
+double d1 = (f(x + h) - f(x - h)) / (2 * h);
+double d2 = (f(x+h) - 2*f(x) + f(x-h)) / (h*h);
+printf("%.2f %.2f", d1, d2);`, '12.01 12.00', ['12.00 12.00', '12.01 6.00', '11.41 12.00'],
+  'The exact values are f′(2) = 12 and f″(2) = 12. The central difference is off by h² = 0.01; the second difference is exact for a cubic here.');
+combo(['calc/Integrals', 'calc/Differential']);
+mc('dy/dt = −0.5y and y(0) = 8. Two Euler steps of Δt = 0.5 give y(1) ≈ ?', '4.5',
+  ['4', '4.85', '6'], '8 → 8 − 2 = 6 → 6 − 1.5 = 4.5. The exact answer is 8e^−0.5 ≈ 4.85; each step uses the old, steeper slope, so Euler undershoots.');
+combo(['calc/Second derivatives', 'calc/Differential']);
+mc('An explicit diffusion step uses k = 0.75 on the values 0, 1, 0. What is the new middle value?', '−0.5',
+  ['0.25', '0', '0.5'], '1 + 0.75 × (0 + 0 − 2) = −0.5. It shoots past the average, which is why explicit steps blow up when k is above about 0.5.');
+combo(['calc/Integrals', 'calc/Derivatives']);
+mc('A velocity log reads 2, 4 and 6 m/s at t = 0, 0.5 and 1 s. What is the acceleration at t = 0.5 by central difference, and the left-sum distance over [0, 1]?', '4 m/s² and 3 m',
+  ['2 m/s² and 3 m', '4 m/s² and 6 m', '8 m/s² and 4 m'], '(6 − 2) / 1 = 4 m/s². The left sum is (2 + 4) × 0.5 = 3 m. Differences turn samples into rates; sums turn rates into totals.');
+combo(['calc/Differential', 'calc/Integrals']);
+mc('Dye is multiplied by 0.998 each frame at 60 fps. What factor per frame keeps the same fade at 30 fps?', '0.998², about 0.996',
+  ['0.998 × 2', '0.998 ÷ 2', '0.998, the same'], 'One 30 fps frame covers two 60 fps frames, so the factor is applied twice. In general use 0.998^(60·Δt), or e^(−kΔt).');
+combo(['calc/Derivatives', 'calc/Differential']);
+out('Velocity is updated first, then position. What does this print?', `float p = 2, v = 3, a = -10, dt = 0.1f;
+v += a * dt;
+p += v * dt;
+printf("%.1f %.1f", p, v);`, '2.2 2.0', ['2.3 2.0', '2.2 3.0', '1.2 2.0'],
+  'v = 3 − 1 = 2, then p = 2 + 0.2 = 2.2. Plain Euler would move with the old v and give 2.3.');
+
+combo(['fields/Vectors', 'fields/Divergence']);
+mc('u = (x², y). What is the divergence at (1, 0)?', '3',
+  ['2', '1', '0'], '∂(x²)/∂x + ∂y/∂y = 2x + 1 = 3 at x = 1. Positive, so that point acts as a source.');
+combo(['fields/Divergence', 'fields/PDEs']);
+mc('T = x² + y², and the heat equation is ∂T/∂t = 0.5∇²T. How fast does T change?', 'It rises at 2 per second everywhere',
+  ['It falls at 2 per second', 'It stays the same', 'It rises fastest at the origin'], '∇²T = 2 + 2 = 4, so the rate is 0.5 × 4 = 2. A bowl shape sits below its neighbours’ average everywhere, so it fills in.');
+combo(['fields/Vectors', 'fields/Differential']);
+mc('Pressure p = 3x + y, and the force is −∇p. Water starts still. What is its velocity after one Euler step of Δt = 0.1?', '(−0.3, −0.1)',
+  ['(0.3, 0.1)', '(−3, −1)', '(0.3, −0.1)'], '∇p = (3, 1), so the push is (−3, −1), from high pressure to low. Times 0.1 gives (−0.3, −0.1).');
+combo(['fields/Divergence', 'fields/Vectors']);
+mc('Projection runs on the pure swirl u = (−y, x). What does it change?', 'Nothing: the divergence is already 0',
+  ['It removes the swirl', 'It doubles the curl', 'It adds outflow'], 'div = 0 + 0 = 0 and curl = 2. Projection only removes the divergent part, so the spin stays.');
+combo(['fields/PDEs', 'fields/Differential']);
+mc('Under the heat equation, a sine wave halves in height each second. At double the frequency, what is left after 1 second?', '1/16',
+  ['1/4', '1/2', '1/8'], 'The decay rate grows with frequency squared, so it is 4 times faster: (1/2)⁴ = 1/16. Fine detail fades first.');
+combo(['fields/Differential', 'fields/Vectors']);
+mc('A pendulum has θ = 0.5, ω = 2 and θ̈ = −10 sin θ. After one Euler step of 0.1, what is (θ, ω)?', '(0.7, 1.52)',
+  ['(0.7, 2)', '(0.5, 1.52)', '(0.7, 1.5)'], 'θ += 0.1 × 2 = 0.7. ω += 0.1 × (−10 sin 0.5) = 2 − 0.479 ≈ 1.52. Both parts of the state vector move together.');
+
+combo(['physics/Pressure', 'physics/Timesteps']);
+mc('Water at 2 m/s goes from a pipe of 0.1 m² into one of 0.025 m². With h = 0.01 and C = 1, what is the largest CFL step there?', '0.00125 s',
+  ['0.005 s', '0.0025 s', '0.01 s'], 'Continuity: 2 × 0.1 / 0.025 = 8 m/s. Then Δt ≤ 0.01 / 8 = 0.00125 s. Faster flow means smaller steps.');
+combo(['physics/Navier', 'physics/Grids']);
+mc('ν = 0.1 and h = 1. A u value is 1 with neighbours 2, 2, 3 and 3. What does the viscosity term ν∇²u give?', '0.6',
+  ['6', '1.1', '0.1'], 'The 5-point Laplacian is 2 + 2 + 3 + 3 − 4 × 1 = 6. Times ν gives 0.6, pulling u up toward its neighbours.');
+combo(['physics/Grids', 'physics/Timesteps']);
+out('How many substeps does one frame need?', `#include <math.h>
+float dt = 1.0f / 30, h = 1.0f / 64, umax = 4;
+int steps = (int)ceilf(dt * umax / h);
+printf("%d", steps);`, '9', ['8', '1', '64'],
+  'Each substep may be at most h / umax = 1/256 s. The frame is 1/30 s, which is 8.53 substeps, so round up to 9.');
+combo(['physics/Pressure', 'physics/Navier']);
+mc('Water has μ ≈ 0.001 Pa·s and ρ = 1000 kg/m³. What is the ν used in the viscosity term?', '1 × 10⁻⁶ m²/s',
+  ['1 m²/s', '1 × 10⁻³ m²/s', '1000 m²/s'], 'ν = μ / ρ. Honey is thousands of times larger, which is why a big ν makes the sim look like honey.');
+combo(['physics/Navier', 'physics/Timesteps']);
+mc('Explicit viscosity needs Δt ≤ h²/(4ν). With h = 0.01 and ν = 0.001, what is the limit, and what happens if h halves?', '0.025 s, then 0.00625 s',
+  ['0.025 s, then 0.0125 s', '0.0025 s, then 0.005 s', '0.25 s, then 0.0625 s'], '10⁻⁴ / 0.004 = 0.025 s. The limit scales with h², so half the spacing gives a quarter of the step. That is why Stam solves it implicitly.');
+combo(['physics/Grids', 'physics/Pressure']);
+mc('A MAC cell (h = 1) has face velocities: left 1, right 3, bottom 2, top 0. What is its divergence?', '0, as as much leaves as comes in',
+  ['2, as more leaves than enters', '−2, as more enters than leaves', '6, the sum of the faces'], '(3 − 1) + (0 − 2) = 0. Continuity holds, so this cell neither gains nor loses water.');
+
+combo(['stam/Semi-Lagrangian', 'stam/Diffusion']);
+mc('A cell at x = 10 has u = 3 cells/s, with Δt = 0.5 s. d0[8] = 2 and d0[9] = 6. What value does advection give?', '4',
+  ['3', '5', '6'], 'Trace back to 10 − 1.5 = 8.5, halfway between cells 8 and 9: (2 + 6) / 2 = 4. Blending like this blurs, much as diffusion does.');
+combo(['stam/Diffusion', 'stam/The Stable']);
+mc('Why does diffuse() use Gauss–Seidel rather than one explicit step?', 'Any diffusion rate stays stable',
+  ['It uses less memory', 'It never needs set_bnd', 'It is exact after one sweep'], 'Solving backwards (implicitly) cannot overshoot, so the step size Stam picks does not break it.');
+combo(['stam/The Stable', 'stam/Semi-Lagrangian']);
+mc('Why does vel_step project before advecting the velocity?', 'Advecting along a divergent field moves water wrongly',
+  ['Advection needs pressure values', 'It makes advection faster', 'It fills the walls with dye'], 'Advection traces along the velocity, so it should be divergence-free first. A second projection cleans up after.');
+combo(['stam/Semi-Lagrangian', 'stam/The Stable']);
+order('Order what advect() does for the whole grid.', ['Trace each cell back by dt0 times its velocity', 'Clamp the point inside the grid', 'Blend the four nearest old values', 'Write the result into the new array', 'Call set_bnd on the new array'],
+  'It reads the old array and writes the new one, and fixes the walls once every cell is done.');
+combo(['stam/Semi-Lagrangian', 'stam/The Stable']);
+mc('A cell next to the left wall traces back to x = −1.3. What happens before sampling?', 'It is clamped to 0.5, inside the border',
+  ['It reads memory before the array', 'It wraps to the right wall', 'It is set to 0'], 'Clamping keeps indices valid. set_bnd then fills the border cells it reads from.');
+combo(['stam/Diffusion', 'stam/The Stable']);
+out('What does this print?', `float dt = 0.1f, diff = 0.0001f;
+int N = 64;
+float a = dt * diff * N * N;
+printf("%.3f %.3f", a, 1 + 4 * a);`, '0.041 1.164', ['0.041 1.041', '0.010 1.041', '4.096 17.384'],
+  'a = 0.1 × 0.0001 × 4096 = 0.04096, and lin_solve divides by c = 1 + 4a. The four neighbours share the rest.');
+
+combo(['water/Water and air', 'water/FLIP']);
+out('A particle had velocity 1.0. The grid had 0.8 before the solve and 1.2 after. What does the 0.9 FLIP blend give?', `float vold = 1.0f, gold = 0.8f, gnew = 1.2f;
+float flip = vold + (gnew - gold);
+float pic = gnew;
+printf("%.2f", 0.9f * flip + 0.1f * pic);`, '1.38', ['1.40', '1.20', '1.24'],
+  'FLIP adds the change, 0.4, to get 1.4. PIC copies 1.2. 0.9 × 1.4 + 0.1 × 1.2 = 1.38.');
+combo(['water/SPH', 'water/Water and air']);
+mc('SPH uses p = k(ρ − ρ₀), k = 2 and ρ₀ = 1000. A particle at the free surface has ρ = 950. What happens?', 'p = −100 pulls particles together',
+  ['p = 100 pushes particles apart', 'p = 0, as it is at the surface', 'p = −1900 and it explodes'], 'Too few neighbours means negative pressure, which makes surface particles clump. Many codes clamp it at 0.');
+combo(['water/FLIP', 'water/Water and air']);
+mc('h = 0.1 and a particle sits at x = 0.37 in an AIR cell. What happens to the label?', 'Cell 3 becomes FLUID',
+  ['Cell 4 becomes FLUID', 'Cell 3 stays AIR', 'Cell 3 becomes SOLID'], '(int)(0.37 / 0.1) = 3. Any cell with a particle is fluid this frame, unless it is solid.');
+combo(['water/SPH', 'water/FLIP']);
+mc('With 1,000 particles, how many pairs does an all-pairs search check, and how does FLIP avoid it?', '499,500; its particles only touch nearby grid cells',
+  ['1,000; it sorts the particles', '1,000,000; it skips air cells', '499,500; it uses fewer particles'], 'n(n − 1)/2 = 499,500. FLIP talks to the grid, so the cost grows with n, not n².');
+combo(['water/Water and air', 'water/FLIP', 'water/SPH']);
+mc('Water slowly shrinks over a minute, though no particles are lost. Which fix matches an SPH idea?', 'A drift term that pushes from crowded cells',
+  ['A larger time step', 'More PIC in the blend', 'Pressure in the air cells'], 'Like SPH’s pressure from density error, the drift term spreads out cells holding too many particles, which keeps the volume.');
+combo(['water/FLIP', 'water/SPH']);
+mc('Why is FLIP built before SPH for this tank?', 'The grid solve makes it truly incompressible',
+  ['SPH needs no particles', 'FLIP has no grid', 'SPH cannot tilt'], 'SPH water is a little springy, as its pressure comes from a stiffness k. FLIP enforces zero divergence directly.');
+
+combo(['board/Memory', 'board/Drawing']);
+mc('A 466 × 40 strip and a full 466 × 466 frame, both in RGB565: about how big is each?', 'About 36 KB and 424 KB',
+  ['About 18 KB and 212 KB', 'About 73 KB and 848 KB', 'About 36 KB and 36 KB'], '466 × 40 × 2 = 37,280 B; 466 × 466 × 2 = 434,312 B. A strip fits in fast internal RAM; a full frame barely fits in all 512 KB.');
+combo(['board/Compute', 'board/Memory']);
+out('Two Q16.16 numbers are multiplied. What does this print?', `int32_t a = 98304, b = 131072;
+int32_t c = (int32_t)(((int64_t)a * b) >> 16);
+printf("%d", c);`, '196608', ['12884901888', '3', '98304'],
+  'a is 1.5 and b is 2.0. The product has 32 fraction bits, so shift back by 16: 196608 is 3.0 in Q16.16.');
+combo(['board/Tilt', 'board/Compute']);
+out('A low-pass filter with β = 0.2 starts at 0 and reads 10 twice. What does it print?', `float gx = 0, beta = 0.2f;
+for (int i = 0; i < 2; i++)
+  gx += beta * (10.0f - gx);
+printf("%.1f", gx);`, '3.6', ['4.0', '2.0', '10.0'],
+  '0 + 0.2 × 10 = 2, then 2 + 0.2 × 8 = 3.6. The `f` suffix keeps it in single-precision floats.');
+combo(['board/Tilt', 'board/Drawing']);
+mc('The board lies flat and spins at ω = 3 rad/s. Water sits 0.02 m from the centre. What does it feel in the screen plane?', '0.18 m/s² outward, so it gathers at the rim',
+  ['9.81 m/s² downward', 'Nothing at all', '0.06 m/s² toward the centre'], 'Flat means no in-plane gravity. Centrifugal ω²r = 9 × 0.02 = 0.18 m/s², pointing out.');
+combo(['board/Memory', 'board/Compute']);
+mc('Six float fields at N = 128, each (N + 2)², need about 396 KB. Where should the hot inner loop’s data go?', 'Keep it small in internal SRAM; large data goes to PSRAM',
+  ['All of it in PSRAM', 'All of it on the stack', 'In flash, as it is larger'], '130² × 4 × 6 = 405,600 B. That will not sit comfortably in 512 KB, and PSRAM is slower for random reads.');
+combo(['board/Compute', 'board/Drawing']);
+out('What does this print?', `int r = 255, g = 128, b = 0;
+uint16_t c = ((r & 0xF8) << 8)
+           | ((g & 0xFC) << 3) | (b >> 3);
+printf("%04X", c);`, 'FC00', ['F800', 'FF80', '0400'],
+  'Red keeps 5 bits at the top: 0xF800. Green 128 keeps 6 bits: 0x0400. Blue is 0. Together 0xFC00.');
+
+combo(['view3d/3D grids', 'view3d/Vectors']);
+mc('In 3D, how many neighbours does the Laplacian use, and what is the diffuse denominator?', '6 neighbours; 1 + 6a',
+  ['4 neighbours; 1 + 4a', '8 neighbours; 1 + 8a', '26 neighbours; 1 + 26a'], 'Each axis adds two neighbours: ±x, ±y, ±z. The denominator grows to match.');
+combo(['view3d/Cameras', 'view3d/Vectors']);
+mc('Focal length 1. Where does the point (3, 1, 2) land on screen?', '(1.5, 0.5)',
+  ['(3, 1)', '(6, 2)', '(1.5, 1)'], 'Divide x and y by depth z: 3/2 and 1/2. Twice as far would mean half the size.');
+combo(['view3d/Finding', 'view3d/Vectors']);
+mc('The water normal is taken as +∇φ, where φ is higher inside the water. The lit side looks dark. Why?', 'The normal points into the water',
+  ['The light is too far away', 'The step size is too small', 'The gradient is zero'], 'φ grows into the water, so its gradient points inward. Use −∇φ, normalised.');
+combo(['view3d/3D grids', 'view3d/Cameras']);
+mc('A 466 × 466 screen is round. About how many rays are needed per frame?', 'About 170,500',
+  ['About 217,000', 'About 108,500', 'About 466'], '466² = 217,156 pixels, and the circle covers π/4 ≈ 78.5% of them.');
+combo(['view3d/Finding', 'view3d/3D grids']);
+mc('A ray march steps 2 cells at a time through a grid. What can it miss?', 'Thin sheets of water',
+  ['The far wall', 'The camera', 'Nothing, it is just faster'], 'A sheet thinner than one step can lie between two samples. Half a cell per step, then refining, is safer.');
+combo(['view3d/Vectors', 'view3d/Cameras']);
+mc('A camera looks along (0, 0, 1) with up (0, 1, 0). What is forward × up?', '(−1, 0, 0)',
+  ['(1, 0, 0)', '(0, 0, 1)', '(0, −1, 0)'], '(0·0 − 1·1, 1·0 − 0·0, 0·1 − 0·0) = (−1, 0, 0). The cross product gives the camera’s side axis.');
+
+combo(['light/Shading', 'light/Reflection']);
+mc('A ray d = (1, −1, 0)/√2 hits a floor with n = (0, 1, 0). What is r = d − 2(d·n)n?', '(1, 1, 0)/√2',
+  ['(−1, 1, 0)/√2', '(1, −1, 0)/√2', '(0, 1, 0)'], 'd·n = −1/√2, so add 2/√2 to y. The down part flips; the sideways part stays.');
+combo(['light/Water colour', 'light/Shading']);
+mc('Light crosses 4 cm of water with σ = (0.45, 0.06, 0.02) per cm for red, green and blue. What is left?', 'About 17%, 79% and 92%: blue-green',
+  ['About 45%, 6% and 2%: red', 'All three about 50%: grey', 'About 0%, 0% and 100%: deep blue'], 'e^(−σd): e^−1.8 ≈ 0.17, e^−0.24 ≈ 0.79, e^−0.08 ≈ 0.92. Red fades fastest.');
+combo(['light/Shadows', 'light/Shading']);
+mc('Lit surfaces are covered in dark speckles. What is wrong, and how do you fix it?', 'Shadow rays hit their own surface; start them a little out along n',
+  ['The light is behind the surface; flip the light', 'Gamma is applied twice; remove one', 'The normals are not normalised; normalise them'], 'This is shadow acne: rounding errors. A small offset along the normal fixes it.');
+combo(['light/Reflection', 'light/Fitting']);
+mc('Schlick’s F = F₀ + (1 − F₀)(1 − cos θ)⁵ with F₀ = 0.02. Why is it a lookup table on the ESP32?', 'The power is costly, and cos θ in 0–1 indexes well',
+  ['F₀ changes each frame', 'Floats cannot do powers', 'Tables are more exact'], 'F goes from 0.02 head-on to 1 at grazing angles. A small table replaces the power for every pixel.');
+combo(['light/Shading', 'light/Fitting']);
+mc('Lighting gives 0.5 in linear light. About what value should go to the screen after gamma 2.2?', 'About 0.73',
+  ['0.5', 'About 0.22', '1.1'], '0.5^(1/2.2) ≈ 0.73. On the board, a 256-entry table does this cheaply.');
+combo(['light/Water colour', 'light/Fitting']);
+mc('Simulating takes 25 ms and rendering 15 ms. Core 0 simulates frame n + 1 while core 1 renders frame n. What frame rate is that?', 'About 40 fps',
+  ['25 fps', '67 fps', '100 fps'], 'The slower stage sets the pace: 1000 / 25 = 40. On one core it would be 1000 / 40 = 25.');
+
+combo(['clang/Pointers', 'clang/Headers']);
+out('What does this print?', `float a[4] = {1, 2, 3, 4};
+float *p = a + 1;
+printf("%zu ", sizeof a / sizeof *a);
+printf("%td %.0f", (p + 2) - a, p[1]);`, '4 3 3', ['4 2 2', '16 3 3', '4 3 2'],
+  '16 bytes / 4 = 4 elements. p + 2 is a + 3, so the difference is 3, and p[1] is a[2] = 3. `%zu` is for sizes and `%td` for pointer differences.');
+combo(['clang/Headers', 'clang/C for C++']);
+out('What does this print?', `#define SQ(x) x * x
+printf("%d", 100 / SQ(5));`, '100', ['4', '25', '20'],
+  'The macro pastes text: 100 / 5 * 5, which is 20 * 5 = 100. Brackets round the whole body fix it, or use a `static inline` function.');
+combo(['clang/Memory', 'clang/Pointers']);
+bug('This crashes the board when memory runs low. Tap the line to change.', `float *make_field(int n) {
+  float *f = heap_caps_malloc(n * sizeof *f,
+    MALLOC_CAP_SPIRAM);
+  f[0] = 0;
+  return f;
+}`, 4, 'heap_caps_malloc can return NULL. Check it before writing, and tell the caller.');
+combo(['clang/Headers', 'clang/C for simulations']);
+out('What does this print?', `float x = 4;
+printf("%.1f %.1f", 1 / 2 * x, 1.0f / 2 * x);`, '0.0 2.0', ['2.0 2.0', '0.5 2.0', '0.0 0.0'],
+  '`1 / 2` is integer division, which is 0. `1.0f / 2` is 0.5 as a float, and stays single precision.');
+combo(['clang/Memory', 'clang/C for simulations']);
+mc('A FreeRTOS task with an 8 KB stack declares `float grid[66 * 66];`. What happens?', 'The stack overflows, as the array needs about 17 KB',
+  ['It works, as floats are small', 'The compiler moves it to PSRAM', 'It is freed automatically'], '66 × 66 × 4 = 17,424 bytes. Make it `static`, or allocate it on the heap.');
+combo(['clang/C for C++', 'clang/Pointers']);
+out('What does this print?', `typedef struct { float x, y; } vec2;
+void scale(vec2 *v, float k) {
+  v->x *= k; v->y *= k;
+}
+
+vec2 a = { .y = 2 };
+scale(&a, 3);
+printf("%.0f %.0f", a.x, a.y);`, '0 6', ['3 6', '0 2', '6 6'],
+  'Fields that are not named start at 0. C has no references, so `scale` takes a pointer and uses `->`.');
+
+combo(['tools/Git', 'tools/ESP-IDF']);
+mc('Which of these belong in git for an ESP-IDF project?', '`sdkconfig.defaults` yes, `build/` no',
+  ['Both of them', 'Neither of them', '`build/` yes, `sdkconfig.defaults` no'], 'The defaults let a fresh clone rebuild your settings. The build folder is output and is made again.');
+combo(['tools/Reading', 'tools/ESP-IDF']);
+mc('`idf.py monitor` shows WHO_AM_I = 0x00, not 0x05. What next?', 'Check the I2C address and wiring first',
+  ['Carry on and scale the readings', 'Flash the board again', 'Raise the CPU speed'], 'The wrong value means you are not talking to the sensor. Every later reading would be junk.');
+combo(['tools/Reading', 'tools/Git']);
+out('Two bytes arrive low byte first. What does this print?', `uint8_t lo = 0x34, hi = 0xFE;
+int16_t v = (int16_t)(lo | (hi << 8));
+printf("%d", v);`, '-460', ['65076', '13566', '460'],
+  'Little endian: 0xFE34. As a signed 16-bit value that is 65076 − 65536 = −460.');
+combo(['tools/ESP-IDF', 'tools/Git']);
+order('Order a milestone hand-in.', ['Build and flash the board', 'Read fps in the monitor', 'Write the numbers in the README', 'Commit and push', 'Tag the commit and push tags'],
+  'The grader cannot see your board, so the measurements go in the README before the tag marks that commit.');
+combo(['tools/ESP-IDF', 'tools/Reading']);
+mc('A task reads the sensor in a tight loop with no delay, and the board resets after a few seconds. Why?', 'The task watchdog was never fed',
+  ['The sensor ran out of data', 'I2C needs a faster clock', 'The stack is too large'], 'A busy loop starves the idle task. `vTaskDelay`, or waiting for new data, lets it run.');
+combo(['tools/Git', 'tools/Reading']);
+mc('The grader clones your repo but has no board. How can they see the sensor works?', 'The README shows logged readings and how they were made',
+  ['They cannot, so leave it out', 'The `.gitignore` lists the sensor', 'A tag holds the readings'], 'Only what is in the repo can be checked. Measured values and a short log make your claim testable.');

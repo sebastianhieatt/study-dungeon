@@ -504,3 +504,382 @@ back, n = 2, 5
 for _ in range(n):
     s += s[-back]
 print(s)`, 'abababa', ['ababab', 'abaabaa', 'abbbbbb'], 'Copying one letter at a time lets a match overlap itself.');
+
+// ---- Third batch: at least 8 questions per topic ----
+at('hashing', 'What makes a good hash');
+mc('Python, Rust and PHP seed their string hash with a random value at start-up. What does that stop?', 'Attackers making keys that all collide',
+  ['Hash values too large for memory', 'Strings longer than the table', 'Keys being stored twice by mistake in the same bucket'],
+  'Without knowing the seed, nobody can work out a set of keys that land in one bucket.');
+tf('A hash for a table should be slow, so that it cannot be attacked.', false, 'Tables want speed. A random seed stops attacks; slowness is only wanted for password hashes.');
+
+at('hashing', 'Open addressing and Robin Hood hashing');
+mc('Linear probing, size 8, `k % 8`. Key 5 sits in slot 5 and 13 in slot 6. Deleting 5 leaves a tombstone. How does a lookup for 13 go?', 'From slot 5, finding it in slot 6',
+  ['Slot 5, where it stops and says missing', 'Straight to slot 6', 'Slot 13, past the end of the table'],
+  'The tombstone tells the lookup to keep going. An empty slot there would have stopped it early.');
+tf('Robin Hood hashing evens out how far keys sit from their home slots.', true, 'The key further from home wins the slot, so no key ends up much worse off than the rest.');
+
+at('hashing', 'Cuckoo hashing');
+mc('Plain cuckoo hashing with two tables works well up to about what load?', '50%',
+  ['10%', '90%', '100%'], 'Past that, inserts start kicking in long loops. Buckets with 4 slots each push it past 90%.');
+mc('How do bucketed cuckoo tables reach over 90% full?', 'Each slot can hold up to 4 keys',
+  ['They use one hash function', 'They never kick keys out', 'They keep the keys of each slot in linked lists'],
+  'Each key still has only two places, but each place has room for several keys, so kicks are rarely needed.');
+tf('A cuckoo insert can fail even when the table still has free slots.', true, 'The kicks can go round in a loop. The table is then rebuilt with new hash functions.');
+
+at('hashing', 'Rolling hashes and Rabin-Karp');
+out('What does this log?', `const B = 10, M = 7;
+let h = 0;
+for (const d of [3, 1, 4]) h = (h * B + d) % M;
+console.log(h);`, '6', ['4', '0', '314'], '314 mod 7 = 6. Taking the remainder at each step gives the same answer as at the end, with small numbers.');
+mc('rsync looks for matching blocks in a changed file. What lets it test every offset cheaply?', 'A rolling hash of each window',
+  ['A SHA-256 of the whole file', 'Sorting the bytes of both files', 'Comparing the file sizes'],
+  'Sliding the window one byte costs O(1). A strong hash then confirms the matches.');
+
+at('hashing', 'Consistent hashing');
+mc('Which of these use consistent hashing?', 'Cassandra and DynamoDB',
+  ['A single `std::unordered_map`', 'The Linux file system', 'A JPEG encoder'], 'Both spread keys over many machines that come and go.');
+mc('Servers sit at 20, 50 and 80 on a ring of 100. The one at 50 is removed. Which keys move?', 'Keys 21 to 50, to the server at 80',
+  ['Every key on the ring', 'Keys 51 to 80, to the server at 20', 'Only the key at exactly 50'],
+  'A key belongs to the next server clockwise. Only the keys the removed server owned need a new home.');
+tf('Without virtual nodes, a few servers on a ring can get very uneven shares.', true, 'Random points leave gaps of very different sizes. Many points per server smooth that out.');
+
+at('hashing', 'HyperLogLog');
+mc('Which Redis commands use HyperLogLog?', '`PFADD` and `PFCOUNT`',
+  ['`SET` and `GET`', '`LPUSH` and `LPOP`', '`ZADD` and `ZRANGE`'], 'PF honours Philippe Flajolet, who invented the method.');
+tf('HyperLogLog can list the items it has counted.', false, 'It keeps one small maximum per bucket. The items themselves are never stored.');
+
+at('random', 'Las Vegas vs Monte Carlo');
+mc('Which of these is a Monte Carlo algorithm?', 'Miller-Rabin testing',
+  ['Randomized quicksort', 'Fisher-Yates shuffling', 'Quickselect with random pivots'], 'Its time is fixed, and it can be wrong with small probability. The others are always right.');
+mc('A Monte Carlo test is wrong with probability 1/4. About how many independent runs bring the error below one in a million?', '10',
+  ['4', '100', '1,000,000'], '4¹⁰ is about a million, so (1/4)¹⁰ is about one in a million.');
+tf('A Las Vegas algorithm can give a wrong answer if it is unlucky.', false, 'Las Vegas is always right. Only its running time depends on luck.');
+
+at('random', 'Fisher-Yates shuffle');
+mc('Why is `rand() % n` a poor way to pick a random index?', 'It favours small numbers unless n divides the range',
+  ['It can return numbers above n', 'It always returns the same number', 'It is slower than sorting the whole range and picking one'],
+  'If RAND_MAX + 1 is not a multiple of n, the low remainders come up a little more often.');
+tf('`std::shuffle` with a good generator gives every order the same chance.', true, 'It runs Fisher-Yates with a uniform pick at each step.');
+
+at('random', 'Reservoir sampling');
+mc('Reservoir sampling with k = 1: item 4 arrives. With what probability does it replace the current pick?', '1/4',
+  ['1/2', '1/3', '1'], 'Item i is kept with probability k/i. That leaves every item seen so far with the same chance.');
+tf('Reservoir sampling needs the length of the stream in advance.', false, 'That is the point of it: it works on a stream of unknown length, in O(k) memory.');
+
+at('random', 'Quickselect');
+mc('You need the median of a million numbers, once. What is fastest on average?', 'Quickselect',
+  ['Sorting them first', 'A binary search', 'Building a skip list'], 'Expected O(n), against O(n log n) for sorting.');
+out('What does this print?', `#include <algorithm>
+std::vector<int> v{9, 4, 7, 1, 8};
+auto mid = v.begin() + 2;
+std::nth_element(v.begin(), mid, v.end());
+std::cout << v[2];`, '7', ['4', '1', '8'], 'Sorted, the list is 1 4 7 8 9. `nth_element` puts the right value at index 2 without sorting the rest.');
+
+at('random', 'Treaps');
+mc('Sorted keys are put one by one into a plain binary search tree. What shape results?', 'A chain, like a linked list',
+  ['A perfectly balanced tree', 'A tree two levels deep', 'A heap ordered by key, with priorities ignored'], 'Each key goes to the right of the last. A treap’s random priorities avoid this.');
+tf('An implicit treap can reverse a range of positions in O(log n).', true, 'Split out the range, flip a lazy "reversed" flag on its root, and merge it back.');
+mc('In a max-heap treap, a node has priority 90 and its new child has 95. What happens?', 'The child is rotated above it',
+  ['Their keys are swapped', 'The child is deleted', 'Nothing at all'], 'A rotation fixes the heap order and keeps the keys in search-tree order.');
+
+at('random', 'Miller-Rabin primality');
+mc('Why does Miller-Rabin on 64-bit numbers need `__int128` or a careful multiply?', '`a · b mod n` overflows 64 bits',
+  ['Primes need 128 bits to store', 'The bases are larger than 64 bits', 'Division is undefined in 64 bits'],
+  'Two numbers below 2⁶⁴ can multiply to almost 2¹²⁸ before the remainder is taken.');
+mc('For a prime p and any a not divisible by p, what does Fermat’s little theorem say?', 'a^(p−1) ≡ 1 (mod p)',
+  ['a^p ≡ 0 (mod p)', 'a^(p+1) ≡ 1 (mod p)', 'a · p ≡ 1 (mod p)'], 'Miller-Rabin builds on this, and also checks the square roots of 1 along the way.');
+out('What does this print?', `using ll = long long;
+ll pw(ll a, ll e, ll m) {
+  ll r = 1;
+  for (a %= m; e; e >>= 1, a = a * a % m)
+    if (e & 1) r = r * a % m;
+  return r;
+}
+
+std::cout << pw(2, 560, 561) << ' ';
+std::cout << pw(2, 10, 11);`, '1 1', ['0 1', '1 0', '2 1'], 'Both pass the Fermat test, but 561 = 3 · 11 · 17 is a Carmichael number. Fermat alone cannot tell.');
+
+at('random', 'Where randomness comes from');
+mc('Which JavaScript call is right for making a session token?', '`crypto.getRandomValues()`',
+  ['`Math.random()`', '`Date.now()`', '`performance.now()`'], '`Math.random()` is a fast PRNG whose state can be worked out. Tokens need a CSPRNG.');
+mc('When is the ESP32-S3’s `esp_random()` truly random?', 'When Wi-Fi or Bluetooth is on',
+  ['Only in deep sleep', 'Only straight after a reset', 'Always, with no conditions'], 'The radio supplies the noise that feeds the hardware generator.');
+
+at('parsers', 'The pipeline');
+mc('Which stage turns `x = 42;` into IDENT, EQUALS, NUMBER, SEMICOLON?', 'The lexer',
+  ['The parser', 'The interpreter', 'The code generator'], 'The lexer turns characters into tokens. The parser then works out their structure.');
+mc('What does a JSON parser build from the text it reads?', 'A tree of objects, arrays and values',
+  ['A list of machine instructions', 'A hash of the whole file', 'A flat list of characters'], 'Nesting in the text becomes nesting in the tree.');
+tf('PHP compiles each script to bytecode before running it.', true, 'Like Python and Java, it then runs that bytecode on a virtual machine.');
+
+at('parsers', 'Tokenizing');
+mc('With maximal munch, how does C read `a-->b`?', '`a`, `--`, `>`, `b`',
+  ['`a`, `-`, `->`, `b`', '`a`, `-`, `-`, `>b`', '`a`, `-->`, `b`'], 'The lexer takes the longest token it can at each point: `--` first, then `>`.');
+mc('What is a token made of?', 'A type and a value',
+  ['A line number alone', 'A tree of child tokens', 'A hash and a length'], 'For example, type NUMBER with value 42. Many lexers also note the position for error messages.');
+
+at('parsers', 'Grammars');
+mc('With the usual `expr`, `term` and `factor` grammar, what is `(2 + 3) * 4`?', '20',
+  ['14', '24', '9'], 'The brackets send `2 + 3` back through `expr` inside a `factor`, so it is worked out first.');
+tf('In the usual grammar, `2 - 3 - 4` means `2 - (3 - 4)`.', false, 'The loop in `expr` takes the terms from left to right, giving (2 − 3) − 4 = −5.');
+
+at('parsers', 'Recursive descent');
+out('What does this log?', `const t = ['2', '*', '(', '3', '+', '4', ')'];
+let p = 0;
+const expr = () => {
+  let v = term();
+  while (t[p] === '+') { p++; v += term(); }
+  return v;
+};
+const term = () => {
+  let v = factor();
+  while (t[p] === '*') { p++; v *= factor(); }
+  return v;
+};
+const factor = () => {
+  if (t[p] !== '(') return Number(t[p++]);
+  p++;
+  const v = expr();
+  p++;
+  return v;
+};
+console.log(expr());`, '14', ['10', '9', '24'], 'The bracket makes `factor` call `expr`, which gives 7. Then 2 × 7 = 14.');
+mc('Why are hand-written recursive descent parsers good at error messages?', 'Each function knows which rule failed',
+  ['They read the file twice', 'They stop at the first character', 'Parser generators report nothing'], 'If `factor` expected a `)`, it can say exactly that, with the position.');
+tf('In a recursive descent parser, each grammar rule usually becomes one function.', true, 'The functions call each other the way the rules refer to each other.');
+
+at('parsers', 'Pratt parsing');
+mc('`+` has binding powers {1, 2} and `*` has {3, 4}. How does `1 * 2 + 3` group?', '(1 * 2) + 3',
+  ['1 * (2 + 3)', '1 + (2 * 3)', 'It is an error'], 'After `1 * 2`, the `+` binds too weakly to join the right side of `*`, so the product is finished first.');
+tf('A Pratt parser needs one function for each level of precedence.', false, 'One loop with a table of binding powers handles every level.');
+
+at('parsers', 'Tree-walking interpreters');
+mc('Why is a tree-walking interpreter slow?', 'Each node costs a call and a pointer jump',
+  ['It compiles the program before every line', 'It cannot use variables', 'It runs the nodes in random order'],
+  'Running `a + b` means visiting three nodes scattered in memory. A bytecode loop reads a flat array instead.');
+mc('Which free book builds a tree-walker in Java and then a fast VM in C?', 'Crafting Interpreters',
+  ['The Art of Computer Programming', 'Clean Code', 'The Pragmatic Programmer'], 'Robert Nystrom’s book is free to read online.');
+
+at('parsers', 'Bytecode virtual machines');
+mc('Which of these uses a register VM?', 'Lua',
+  ['The JVM', 'CPython', 'WebAssembly'], 'Lua, like PHP’s Zend engine, works on registers. The other three are stack machines.');
+mc('Which stack code works out `2 * (3 + 4)`?', '`PUSH 2, PUSH 3, PUSH 4, ADD, MUL`',
+  ['`PUSH 2, PUSH 3, MUL, PUSH 4, ADD`', '`PUSH 2, MUL, PUSH 3, ADD, PUSH 4`', '`ADD, MUL, PUSH 2, PUSH 3, PUSH 4`'],
+  'Postfix order: the inner sum is finished before the multiply sees its two numbers.');
+
+at('errors', 'Why bits flip');
+mc('Which of these needs error correction, not just detection?', 'A probe sending data from deep space',
+  ['A web page loaded over TCP', 'An I2C read that can be repeated', 'A file copied from a USB stick you still have'],
+  'The probe’s data may take hours to arrive, and it may not be able to send again. The others can just ask again.');
+tf('ECC RAM can fix a single flipped bit without the program noticing.', true, 'It stores extra check bits with every word and corrects one bad bit on each read.');
+mc('A sensor on a long I2C wire sometimes returns a bad reading. What is the usual fix?', 'Check its CRC and read again',
+  ['Use Reed-Solomon on every byte', 'Switch to a lossy format', 'Nothing, as wires do not flip bits'], 'A wire lets you ask again, so detection is enough.');
+
+at('errors', 'Parity');
+mc('With odd parity, which bit is added to `1100 0000`?', '1',
+  ['0', '2', 'None is needed'], 'There are two 1s. Odd parity wants an odd count, so the parity bit is 1.');
+out('What does this print?', `unsigned x = 0xB2;
+printf("%d", __builtin_parity(x));`, '0', ['1', '4', '2'], '0xB2 is `1011 0010`, which has four 1s. The parity is even, so 0.');
+
+at('errors', 'Checksums');
+out('This runs Luhn’s check on a card number. What does it log?', `const d = [7, 9, 9, 2, 7, 3, 9, 8, 7, 1, 3];
+let sum = 0;
+d.reverse().forEach((x, i) => {
+  if (i % 2) { x *= 2; if (x > 9) x -= 9; }
+  sum += x;
+});
+console.log(sum % 10 === 0);`, 'true', ['false', '70', 'undefined'], 'Every second digit from the right is doubled. The total is 70, a multiple of 10, so the number passes.');
+mc('Which checksum does zlib use?', 'Adler-32',
+  ['CRC-8', 'SHA-256', 'Luhn'], 'Adler-32 is a Fletcher-style pair of sums: fast, and order matters.');
+
+at('errors', 'CRC');
+mc('Which CRC do Ethernet, ZIP and PNG use?', 'CRC-32',
+  ['CRC-8', 'CRC-16', 'CRC-64'], 'Small sensors often use CRC-8, but files and networks use 32 bits.');
+tf('A CRC can be worked out one byte at a time with a 256-entry table.', true, 'The table holds the effect of every possible byte, so each byte costs one lookup and a few XORs.');
+
+at('errors', 'Hamming codes');
+mc('Hamming(7,4) sends how many bits for every 4 data bits?', '7',
+  ['4', '8', '12'], '4 data bits and 3 parity bits. That is enough to find and fix one flipped bit.');
+mc('In Hamming(7,4), only check 4 fails. Which bit flipped?', 'Bit 4, which is a parity bit',
+  ['Bit 7, a data bit', 'None: one check can fail by chance', 'Bit 1, the first parity bit'], 'The failed checks, read as a binary number, give the position: just 4. A flipped parity bit is found and fixed like any other.');
+
+at('errors', 'Reed-Solomon in one page');
+mc('Two points fix a line. How many correct points fix a polynomial of degree 5?', '6',
+  ['5', '10', '2'], 'A degree-d polynomial needs d + 1 points. Reed-Solomon sends extra points beyond those.');
+mc('Which of these uses Reed-Solomon?', 'RAID-6',
+  ['TCP checksums', 'UART parity', 'HTTP gzip'], 'RAID-6 can rebuild two lost disks: two erasures.');
+tf('With the same extra symbols, Reed-Solomon can recover more erasures than unknown errors.', true, 'n − k erasures, but only (n − k)/2 errors: an erasure already says where it is.');
+
+at('errors', 'Gray code');
+mc('How many bits change between the Gray codes of 7 and 8?', '1',
+  ['4', '2', '0'], 'In plain binary, 0111 to 1000 changes all four bits. Gray code always changes exactly one.');
+tf('The 3-bit Gray code lists every value from 0 to 7 exactly once.', true, 'It is a reordering of all eight values, not a different set.');
+
+at('crypto', 'XOR and the one-time pad');
+mc('A one-time pad key is 16 bytes. How much can it safely encrypt?', '16 bytes, once',
+  ['Any length, as often as you like', '32 bytes, if you XOR twice', '16 bytes, any number of times'], 'The key must be as long as the message and never used again.');
+out('What does this log?', `const m = 0b1010, k = 0b0110;
+const c = m ^ k;
+console.log(c, c ^ k);`, '12 10', ['10 12', '6 10', '12 6'], '1010 XOR 0110 = 1100, which is 12. XOR with the key again gives back 1010, which is 10.');
+
+at('crypto', 'Cryptographic hash functions');
+mc('Which pair has practical collision attacks?', 'MD5 and SHA-1',
+  ['SHA-256 and BLAKE3', 'Argon2 and bcrypt', 'SHA-512 and SHA-256'], 'Researchers have made real colliding files for both. Use SHA-256 or BLAKE3.');
+mc('A 256-bit hash gives how many bits of security against collisions?', '128',
+  ['256', '64', '512'], 'The birthday bound: collisions appear after about 2^(n/2) tries.');
+
+at('crypto', 'Modular arithmetic toolkit');
+mc('Using Fermat’s little theorem, what is the inverse of 4 modulo 7?', '2',
+  ['4', '3', '5'], '4⁵ mod 7 = 2, and 4 × 2 = 8 ≡ 1 (mod 7).');
+
+at('crypto', 'Diffie-Hellman key exchange');
+mc('p = 23 and g = 5. Bob’s secret is 15. What does he send?', '19',
+  ['8', '2', '15'], '5¹⁵ mod 23 = 19. His secret 15 itself never leaves his machine.');
+mc('Which kind of Diffie-Hellman does modern TLS mostly use?', 'X25519, on an elliptic curve',
+  ['RSA with 512-bit keys', 'A one-time pad', 'MD5 with a salt'], 'The same idea on an elliptic curve gives small keys and fast maths.');
+mc('What stops a man in the middle from running Diffie-Hellman with each side?', 'Certificates that sign the public values',
+  ['A larger prime p', 'Picking g at random', 'Sending g^a twice'], 'Plain DH has no idea who is on the other end. A signature proves who sent the public value.');
+
+at('crypto', 'RSA with tiny numbers');
+mc('In the textbook example, e = 17 and φ = 3120. Why is d = 2753?', '17 · 2753 ≡ 1 (mod 3120)',
+  ['2753 is the next prime after 17', '2753 = 3233 − 480', '17 + 2753 = 2770'], 'd is the inverse of e modulo φ. That is what makes decryption undo encryption.');
+
+at('crypto', 'Digital signatures');
+mc('What is Ed25519 used for?', 'Digital signatures',
+  ['Compressing images', 'Hashing passwords', 'Encrypting disks'], 'It is the modern default for signing: fast, small keys and signatures.');
+tf('Anyone with the public key can check a signature.', true, 'That is the point: only the private key can sign, but everyone can verify.');
+
+at('crypto', 'Merkle trees');
+mc('A Merkle tree has 16 leaves. How many hashes does it hold, leaves included?', '31',
+  ['16', '32', '4'], '16 + 8 + 4 + 2 + 1 = 31.');
+mc('Which of these uses Merkle trees?', 'BitTorrent',
+  ['JPEG', 'UART', 'DNS lookups'], 'Each piece can be checked against the root as soon as it arrives, from any peer.');
+tf('Changing one block of a file changes the Merkle root.', true, 'The change moves up through every hash on the path to the root.');
+
+at('distributed', 'The fallacies');
+mc('Which is one of the classic fallacies of distributed computing?', '"Latency is zero"',
+  ['"Disks can fail"', '"Users make typos"', '"Code has bugs"'], 'The fallacies are things people wrongly assume. The other three are true.');
+tf('A sensor posting readings over Wi-Fi to a server is already a distributed system.', true, 'Two machines, an unreliable network between them: every fallacy applies.');
+
+at('distributed', 'Idempotency and retries');
+mc('How can a MySQL table make a payment insert safe to retry?', 'A `UNIQUE` column for the idempotency key',
+  ['An `AUTO_INCREMENT` id', 'A larger `VARCHAR` size', 'An index on the amount'], 'A second insert with the same key fails, so the payment is stored once.');
+tf('With enough retries, "exactly once" delivery is possible over an unreliable network.', false, 'You get at-least-once delivery. Idempotency makes the repeats harmless.');
+
+at('distributed', 'Logical clocks');
+out('What does this log?', `let a = 0, b = 0;
+a++;                       // a does work
+const msg = ++a;           // a sends
+b++;                       // b does work
+b = Math.max(b, msg) + 1;  // b receives
+console.log(a, b);`, '2 3', ['2 2', '1 3', '2 4'], 'A’s send gets stamp 2. B was at 1, so on receiving it moves to max(1, 2) + 1 = 3.');
+mc('Why can NTP make timestamps unreliable for ordering events?', 'It can move a clock backwards',
+  ['It only runs at night', 'It uses Lamport clocks', 'It rounds to whole minutes'], 'A correction can make a later event look earlier than one before it.');
+
+at('distributed', 'The CAP theorem');
+mc('Which of these is usually AP?', 'DNS',
+  ['etcd', 'ZooKeeper', 'A bank ledger'], 'DNS keeps answering with cached, possibly stale records. The others refuse rather than disagree.');
+mc('In PACELC, what is traded when there is no partition?', 'Latency against consistency',
+  ['Availability against cost', 'Speed against memory', 'Disk space against CPU'], 'Waiting for replicas to agree keeps data consistent, but makes each request slower.');
+tf('An AP system may return stale data during a partition.', true, 'It keeps answering on both sides, so one side may not have the latest writes.');
+
+at('distributed', 'Consensus and Raft');
+mc('What are the three roles of a Raft node?', 'Follower, candidate, leader',
+  ['Client, server, proxy', 'Reader, writer, cache', 'Primary, backup, witness'], 'A follower that hears nothing becomes a candidate, and a candidate with a majority becomes leader.');
+mc('Which project uses Raft?', 'etcd, behind Kubernetes',
+  ['SQLite', 'gzip', 'The Redis HyperLogLog'], 'CockroachDB and Consul use it too.');
+
+at('distributed', 'CRDTs');
+mc('Which tools use sequence CRDTs so offline edits merge cleanly?', 'Yjs and Automerge',
+  ['gzip and Brotli', 'MySQL and PHP', 'JPEG and PNG'], 'They let each copy edit on its own and merge later, in any order.');
+mc('Which three properties must a CRDT merge have?', 'Commutative, associative, idempotent',
+  ['Fast, small and secure', 'Ordered, locked and atomic', 'Lossy, lazy and random'], 'Then any order of merges, and any repeats, give the same result.');
+
+at('computability', 'Turing machines');
+mc('What does a Turing machine’s head do in one step?', 'Writes one cell and moves one place',
+  ['Reads the whole tape at once', 'Jumps to any cell it likes', 'Deletes the whole tape'], 'Read, write, move left or right, change state: that is all.');
+tf('A Turing machine’s table of rules is finite.', true, 'The tape is unbounded, but the rules are a fixed, finite list.');
+mc('A Turing machine has no rule for its current state and symbol. What does it do?', 'It halts',
+  ['It starts again', 'It moves right for ever', 'It picks a random rule'], 'With nothing to do, it stops. What is on the tape is then the output.');
+
+at('computability', 'Turing completeness in odd places');
+mc('Which of these is not Turing complete?', 'A plain regular expression',
+  ['Conway’s Game of Life', 'Minecraft redstone', 'x86 `mov` alone'], 'A true regex is a finite automaton with no memory to write to. The others can simulate any Turing machine.');
+tf('Excel with `LAMBDA` is Turing complete.', true, '`LAMBDA` allows recursion, and the sheet gives as much storage as you need.');
+mc('A system is Turing complete. What follows?', 'Some programs in it may never halt',
+  ['It runs faster than C', 'It cannot have bugs', 'It needs a GPU'], 'Turing completeness brings the halting problem with it.');
+
+at('computability', 'The halting problem');
+mc('A linter warns about a bug that can never happen. Why do linters do that?', 'Exact answers are undecidable, so they play safe',
+  ['They run the program first', 'They ignore the code', 'Linters pick warnings at random'], 'By Rice’s theorem no tool can be exact for all programs, so it errs on the side of warning.');
+tf('The halting problem says no single algorithm decides halting for every program and input.', true, 'Particular programs can still be shown to halt. Only a general method is ruled out.');
+
+at('computability', 'P, NP and NP-complete');
+mc('Sudoku of any size is in NP. Why?', 'A filled grid can be checked quickly',
+  ['It can be solved quickly', 'It always has one answer', 'It only uses numbers'], 'NP is about checking a proposed answer in polynomial time, not finding one.');
+tf('Finding a shortest path is NP-complete.', false, 'Dijkstra solves it in polynomial time. Longest simple path is the hard one.');
+
+at('computability', 'Reductions');
+mc('Graph 3-colouring is reduced to SAT. What does that show?', '3-colouring is no harder than SAT',
+  ['SAT is no harder than 3-colouring', 'Both are in P', '3-colouring is undecidable'], 'A fast SAT solver would then solve 3-colouring. It says nothing the other way.');
+mc('Why must a reduction be quick?', 'Otherwise it could do all the work itself',
+  ['Slow reductions do not compile', 'B must be faster than A', 'It must fit in memory'], 'If the reduction took exponential time, solving B quickly would prove nothing about A.');
+tf('To prove your problem NP-hard, you reduce your problem to SAT.', false, 'The other way round: reduce SAT, or another NP-hard problem, to yours.');
+
+at('computability', 'Amortized analysis');
+mc('A vector doubles from 1 slot. How many times does it grow during 1,000 pushes?', '10',
+  ['1,000', '100', '500'], '1, 2, 4, … 512, 1024: it grows when it passes each power of two, ten times.');
+mc('How is amortized cost different from average-case cost?', 'It needs no randomness',
+  ['It ignores the slow steps', 'It only counts the first step', 'It assumes random input'], 'It bounds the total over any sequence of operations, even the worst.');
+
+at('computability', 'Approximation and pseudo-polynomial time');
+mc('Greedy vertex cover, with ratio 2, finds a cover of 10 vertices. What is the smallest the best cover could be?', '5',
+  ['10', '2', '0'], 'The greedy answer is at most twice the best, so the best is at least 10 / 2 = 5.');
+tf('An NP-hard problem can still be solved exactly when the input is small.', true, 'Exponential time is fine for n = 20. Hardness only bites as inputs grow.');
+
+at('compression', 'Entropy');
+mc('Four symbols are equally likely. What is the entropy?', '2 bits per symbol',
+  ['4 bits per symbol', '1 bit per symbol', '0.25 bits per symbol'], 'log₂ 4 = 2. No lossless code can average less.');
+tf('Random data compresses well with gzip.', false, 'Random data has maximum entropy, so there is nothing to squeeze out.');
+
+at('compression', 'Run-length and delta encoding');
+mc('What does `3A2B1C` decode to?', 'AAABBC',
+  ['ABC', 'AAABBBC', 'AABBBC'], 'Each count says how many times the letter after it repeats.');
+mc('Which formats store small numbers as varints?', 'Protobuf and SQLite',
+  ['JPEG and MP3', 'CSV and HTML', 'PNG and GIF'], 'WebAssembly does too. Small numbers take one byte instead of four or eight.');
+
+at('compression', 'Huffman coding');
+mc('Huffman codes are within how much of the entropy per symbol?', '1 bit',
+  ['8 bits', 'Exactly equal, always', 'Half the entropy'], 'Each code is a whole number of bits, which can waste up to one bit per symbol.');
+out('What does this print?', `#include <queue>
+std::priority_queue<int, std::vector<int>,
+  std::greater<>> pq;
+for (int f : {4, 2, 1, 1}) pq.push(f);
+int bits = 0;
+while (pq.size() > 1) {
+  int a = pq.top(); pq.pop();
+  int b = pq.top(); pq.pop();
+  bits += a + b;
+  pq.push(a + b);
+}
+std::cout << bits;`, '14', ['8', '16', '12'], 'Merges: 1 + 1 = 2, then 2 + 2 = 4, then 4 + 4 = 8. Adding the merges gives 2 + 4 + 8 = 14 bits.');
+
+at('compression', 'LZ77 and dictionaries');
+mc('Which of these uses LZ alone, with no Huffman stage?', 'LZ4',
+  ['gzip', 'PNG', 'DEFLATE'], 'LZ4 and Snappy skip the entropy coding to be very fast.');
+tf('An LZ77 copy may overlap the bytes it is writing.', true, 'Back 1, copy 7 repeats the last byte: a run, for free.');
+
+at('compression', 'How DEFLATE combines them');
+mc('Which HTTP header says a response body is gzipped?', '`Content-Encoding: gzip`',
+  ['`Content-Type: gzip`', '`Accept: gzip`', '`Cache-Control: gzip`'], 'The browser sends `Accept-Encoding` to say what it can take, and the server answers with `Content-Encoding`.');
+mc('About how much do HTML, CSS and JS often shrink with gzip or Brotli?', '70 to 80%',
+  ['5%', '99.9%', 'They grow'], 'Text is full of repeats, and LZ plus Huffman removes most of them.');
+tf('Zstandard and Brotli usually compress better than DEFLATE.', true, 'They are newer, with bigger windows and better entropy coding.');
+
+at('compression', 'Lossy compression');
+mc('JPEG splits an image into blocks of what size?', '8 × 8 pixels',
+  ['2 × 2 pixels', '64 × 64 pixels', '1 × 1 pixel'], 'Each block goes through the discrete cosine transform on its own.');
+mc('What does MP3 drop?', 'Sounds masked by louder nearby ones',
+  ['Every second sample', 'All sounds above 1 kHz', 'The left channel'], 'Psychoacoustics: you would not hear them anyway.');
+mc('How does video save space between full frames?', 'It sends motion and differences',
+  ['It drops every other frame', 'It sends only the audio', 'It sends each frame as text'], 'Most of a frame looks like the last one, moved a little.');

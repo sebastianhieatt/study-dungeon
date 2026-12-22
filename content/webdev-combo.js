@@ -135,3 +135,144 @@ combo(['auth/CSRF', 'browser/Fetch', 'http/Requests']);
 mc('PHP checks `$_POST[\'csrf\']`. A page sends the right token with `body: JSON.stringify({ csrf, id })` and gets 403. Why?', 'PHP does not fill `$_POST` from a JSON body',
   ['The token is out of date after the first request', 'fetch leaves out the session cookie on a POST', 'A 403 means that the JSON has a syntax error'],
   '`$_POST` is filled from form-style bodies only. Send a `FormData`, or read `php://input` and decode it. fetch sends cookies to its own site by default.');
+
+// ---- Third batch: 10 per floor ----
+combo(['http/Methods', 'http/Cookies']);
+mc('An evil page links to `yoursite/delete.php?id=5`, and a logged-in user clicks it. The delete is a GET and the cookie is `SameSite=Lax`. What happens?', 'The item is deleted: Lax allows top-level GETs',
+  ['Nothing, as Lax blocks every cross-site request', 'The browser asks the user first', 'Only the page loads, with no cookie'],
+  'Lax still sends the cookie when the user follows a link. That is why anything that changes data must be a POST.');
+combo(['http/Requests', 'http/Cookies']);
+mc('A reply carries `Set-Cookie: PHPSESSID=abc; HttpOnly`. What does the browser send with its next request to that site?', 'A `Cookie: PHPSESSID=abc` header',
+  ['A `Set-Cookie` header back', 'The cookie inside the URL', 'Nothing, as HttpOnly hides it from the server'],
+  'HttpOnly only hides the cookie from scripts. The browser still sends it with every request, which is how the session works.');
+combo(['http/Methods', 'http/Redirects']);
+mc('A form POSTs a new comment, and the server replies 200 with the page. The user refreshes. What happens, and what fixes it?', 'It posts again; reply with a 303',
+  ['Nothing, as a 200 is safe', 'The page goes blank; use GET', 'The comment is deleted; use 404'],
+  'Refresh repeats the last request, the POST. Redirecting to a GET page makes refresh harmless.');
+combo(['http/Cookies', 'http/Seeing']);
+mc('In DevTools, the session cookie has no tick under HttpOnly. Which attack can now steal it?', 'A script reading `document.cookie`',
+  ['A man in the middle on HTTPS', 'A CSRF form post', 'A brute-force login'],
+  'Any injected script can read and send the ID somewhere. With HttpOnly, scripts cannot see it at all.');
+combo(['http/Methods', 'http/Seeing']);
+mc('A page calls `http_response_code(409)` for a taken name, but DevTools shows 200. What is most likely?', 'Output was sent before the call',
+  ['409 does not exist', 'DevTools always shows 200', 'The browser changed it'],
+  'The status line goes out with the headers. Once the body has started, the code can no longer change.');
+combo(['http/Cookies', 'http/Redirects']);
+mc('A logout destroys the session and redirects, but deletes the cookie with a different path than it was set with. What happens?', 'The old cookie stays in the browser',
+  ['All cookies are deleted', 'The redirect fails', 'The session comes back'],
+  'To delete a cookie, send it again with the same name, path and domain and a past expiry. A different path is a different cookie.');
+
+combo(['auth/XSS', 'auth/Guarding']);
+mc('An admin page is guarded, but it prints user names without escaping. A user names themself `<script>…</script>`. What happens when the admin opens the page?', 'The script runs with the admin’s session',
+  ['Nothing, as the page is guarded', 'The guard blocks the script', 'The name shows as plain text'],
+  'The guard only checks who asks for the page. The script arrives inside it and runs as the admin.');
+combo(['auth/Session fixation', 'auth/Guarding']);
+mc('An attacker plants a session ID, the victim logs in, and the ID is not changed. Every page has a guard. Does the guard help?', 'No: the planted ID is now logged in',
+  ['Yes, as guards check the password again', 'Yes, as guards block old IDs', 'Only on the admin pages'],
+  'The guard sees a logged-in session and lets the attacker in. Regenerating the ID at login fixes it.');
+combo(['auth/The OWASP', 'auth/Brute force']);
+mc('There is no limit on login attempts, and failed logins are never logged. Which two risks are these?', 'Authentication and logging failures',
+  ['Injection and XSS', 'Outdated components and SSRF', 'Insecure design and cryptography'],
+  'Unlimited guessing is an authentication failure. Not noticing it is a logging failure.');
+combo(['auth/CSRF', 'auth/Session fixation']);
+mc('The CSRF token lives in the session. At login, `session_regenerate_id(true)` runs. What happens to the token?', 'It is kept, as the data moves to the new ID',
+  ['It is deleted with the old session', 'It is sent to the attacker', 'It becomes the session ID'],
+  'Only the ID changes; the session data stays. Some sites also make a fresh token at login.');
+combo(['auth/One script', 'auth/Brute force']);
+bug('This login tells attackers which names exist. Tap the line to change.', `[$name, $pw] = [$_POST['name'], $_POST['pw']];
+$user = find_user($pdo, $name);
+if (!$user) {
+  fail('No account with that name');
+}
+if (!password_verify($pw, $user['hash'])) {
+  fail('Wrong password');
+}
+login($user);`, 4, 'Two different messages show which names exist. Use one test, `!$user || !password_verify(...)`, and one message for both.');
+combo(['auth/XSS', 'auth/The OWASP']);
+mc('Where does XSS sit in the current OWASP Top 10?', 'Under injection',
+  ['Under broken access control', 'Under cryptographic failures', 'It is not on the list'],
+  'Since 2021, XSS counts as injection: data treated as code. The fix is escaping for the place you print into.');
+
+combo(['databases/Transactions', 'databases/Schema']);
+mc('Deleting a game should remove its rows in five tables. What makes sure nothing is left half-done?', 'A transaction, or cascading foreign keys',
+  ['An index on each table', '`ORDER BY` on each delete', 'A larger `VARCHAR` column'],
+  'A transaction rolls back if any delete fails. With `ON DELETE CASCADE`, deleting the game row removes the rest at once.');
+combo(['databases/Handling', 'databases/Configuring']);
+bug('A duplicate name still shows "Account created". Tap the line to change.', `$pdo = new PDO($dsn, $user, $pass, [
+  PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT,
+]);
+$ok = $pdo->prepare($sql)->execute([$name]);
+echo 'Account created';`, 2, 'Silent mode hides the duplicate-key error. Use `ERRMODE_EXCEPTION`, then catch SQLSTATE 23000 and show "that name is taken".');
+combo(['databases/Query count', 'databases/Relationships']);
+mc('A page lists 50 users, then runs one query each for their note counts. What replaces all of that?', 'One query with `LEFT JOIN` and `GROUP BY`',
+  ['An index on the users table', '50 queries run side by side', 'Caching each count in the session'],
+  '51 queries become 1. `LEFT JOIN` keeps users with no notes, who get a count of 0.');
+combo(['databases/Migrations', 'databases/Schema']);
+mc('Emails must become unique on a live table that already has duplicates. What is the right change?', 'A new migration: tidy duplicates, then add `UNIQUE`',
+  ['Edit the old create-table file', 'Add `UNIQUE` in phpMyAdmin by hand', 'Run `CREATE TABLE IF NOT EXISTS` again'],
+  'Adding the constraint fails while duplicates exist. A new numbered file records both steps for every machine.');
+combo(['databases/Transactions', 'databases/Handling']);
+mc('A transfer runs two UPDATEs in a transaction, and the second one throws. What should the catch block do?', 'Roll back, log it, show a short message',
+  ['Commit the part that worked', 'Print the exception', 'Run the first UPDATE again'],
+  'Rolling back undoes the first UPDATE, so no money vanishes. The details go to the log, not the page.');
+combo(['databases/Configuring', 'databases/Relationships']);
+mc('A join returns an `id` column from each of two tables, fetched as an associative array. What goes wrong?', 'One `id` overwrites the other',
+  ['The query fails', 'The two ids are added up', 'PDO renames them id1 and id2'],
+  'Array keys must be unique, so the second `id` replaces the first. Give them aliases, such as `n.id AS note_id`.');
+
+combo(['browser/Fetch', 'browser/Progressive']);
+mc('A form sends `new FormData(form)` with `fetch`, and the server also accepts a plain POST. What happens when the script fails to load?', 'The form posts normally and still works',
+  ['The form does nothing', 'The page goes blank', 'The browser retries the script'],
+  'Without the script, nothing calls `preventDefault()`, so the browser submits the form itself.');
+combo(['browser/Passing', 'browser/The DOM']);
+mc('A grid of 100 cells is redrawn after every move. Each cell has `data-x` and `data-y`. How should clicks be handled?', 'One listener on the grid, with `closest()`',
+  ['A new `onclick` string on each cell', 'One listener per cell, added once', 'A timer that checks the mouse'],
+  'Listeners on old cells vanish when they are replaced. The grid stays, and the data attributes say which cell was clicked.');
+combo(['browser/Variables', 'browser/A correct']);
+mc('Two classic scripts, both loaded with `defer`, each set `page = ...` with no keyword. What happens?', 'They share and overwrite one global',
+  ['Each gets its own copy', 'The second one throws an error', 'Neither of them runs'],
+  'Classic scripts are not strict, so a missing keyword makes `window.page`. As modules, both would throw instead.');
+combo(['browser/Fetch', 'browser/Variables']);
+out('What does this log?', `const log = [];
+async function load() {
+  log.push('start');
+  const res = await Promise.resolve({ok: 0});
+  log.push(res.ok ? 'ok' : 'fail');
+}
+load();
+log.push('after');
+setTimeout(() => console.log(log.join(' ')));`, 'start after fail', ['start fail after', 'after start fail', 'start after ok'],
+  'The function runs until `await`, then the caller carries on. A reply with `ok` false does not throw, so the code must check it.');
+combo(['browser/A correct', 'browser/The DOM']);
+mc('A script in the head, without `defer`, calls `document.getElementById("menu")`. What does it get?', '`null`, as the body is not read yet',
+  ['The menu element', 'An error page', 'A copy of the element'],
+  'The script runs as soon as the parser reaches it. `defer` waits until the whole page has been parsed.');
+combo(['browser/Progressive', 'browser/Passing']);
+mc('Item details are built by JavaScript from a JSON blob, with nothing in the HTML. What happens when the script fails?', 'The items are not shown at all',
+  ['The browser builds them from the JSON', 'Only the styling is lost', 'The server sends them again'],
+  'Progressive enhancement would print the items as HTML first, and let the script add to them.');
+
+combo(['deploy/Keep private', 'deploy/Configuration']);
+mc('The config file with the password sits outside the web root, and git ignores it. A new teammate clones the repo. How do they set it up?', 'Copy the example file and fill it in',
+  ['Ask for the live file by email', 'Download it from the web root', 'Commit their own password'],
+  'The committed example shows every setting with fake values. Each machine keeps its own real copy.');
+combo(['deploy/Running', 'deploy/HTTPS']);
+mc('The live server is set up by copying your laptop’s php.ini, which has `display_errors=On`. What is the risk?', 'Visitors see paths and SQL in errors',
+  ['The site runs more slowly', 'HTTPS stops working', 'Sessions end sooner'],
+  'Errors are useful on your laptop, but on the live site they show attackers how it is built. Live needs its own settings.');
+combo(['deploy/Deploying', 'deploy/Configuration']);
+mc('An automatic deploy runs from GitHub. Where do the server password and the database password belong?', 'Repo secrets, and a config file on the server',
+  ['Both in the workflow file', 'Both in the README', 'Both in a public `.env` file'],
+  'The workflow reads the server password from secrets. The database password never leaves the server.');
+combo(['deploy/HTTPS', 'deploy/Deploying']);
+mc('HSTS is on with a one-year max-age, and then the certificate runs out. What do returning visitors get?', 'An error they cannot click past',
+  ['The site over plain HTTP', 'A warning they can skip', 'The site as normal'],
+  'HSTS forbids plain HTTP and skipping certificate errors. Renew certificates automatically before turning it on.');
+combo(['deploy/Keep private', 'deploy/Running']);
+mc('`php -S localhost:8000 -t public` serves only `public/`. Why does that match the live set-up?', 'Files outside it cannot be requested',
+  ['It makes PHP run faster', 'It turns errors off', 'It copies the database'],
+  'If a page works locally only because it can reach a private file by URL, you find out before it goes live.');
+combo(['deploy/Running', 'deploy/Configuration']);
+mc('Locally the database host is `localhost`; live it is the host’s server. Where does that difference belong?', 'In each machine’s config file',
+  ['An `if` on the domain in every page', 'In the git history', 'In the HTML'],
+  'The code stays the same everywhere. Only the config file, which git ignores, changes from machine to machine.');

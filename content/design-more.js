@@ -268,3 +268,63 @@ at('process', 'Start from the user’s task');
 mc('Three of four people miss the search box in a test. What do you change?', 'The place or weight of the search box', ['The people that you picked for the test', 'The text of the instructions you gave', 'The speed at which the results load'], 'If people miss it, the design hides it.');
 at('process', 'Critiquing your own design');
 mc('Which content should you use to test a card layout?', 'Very long and very short real texts', ['The same perfect title for each card', 'Grey boxes in place of any text', 'Only the texts that fit on one line'], 'Real data breaks layouts that placeholder text does not.');
+
+// ---- Third batch: at least 8 questions per topic ----
+at('layout', 'Media and container queries');
+mc('Which rule lets a card use container queries on its parent?', '`container-type: inline-size` on the parent',
+  ['`display: container` on the card', '`@media (container)` on the body', '`position: relative` on the parent'],
+  'The parent must be marked as a container. Then `@container (width > 30rem)` rules inside it respond to its width.');
+mc('Which widths make a sensible quick test set?', '320px, 390px, 768px and a desktop width',
+  ['Only 1280px', 'Only your own phone', '100px and 5000px'], 'Add a real phone and 200% browser zoom.');
+
+at('visual', 'Design tokens with custom properties');
+mc('Two stylesheets each copy the same gradient. What does moving it into one `tokens.css` give you?', 'One place to change it for both',
+  ['A faster download', 'Sharper colours', 'Support for very old browsers that lack variables'], 'Both files use `var(--bg-gradient)`, so a change lands everywhere at once.');
+
+at('visual', 'Spacing and hierarchy');
+mc('Each card holds a link, a `<br>`, then its description, all at one size. What makes it clearer?', 'A heading for the name and quieter text below',
+  ['More `<br>` tags', 'Bold for every word', 'A larger font for both the name and the description'], 'Size, weight and colour separate the name from the detail; margins replace the `<br>`.');
+
+at('visual', 'Components instead of copies');
+mc('Why does an ID rule beat a class rule for the same property?', 'IDs have higher specificity',
+  ['IDs always come later in the file', 'Classes only set colours', 'Browsers read IDs first'], 'One ID outweighs any number of classes. That fight is often why `!important` appears.');
+tf('The same component can be defined twice in a stylesheet without causing trouble.', false, 'The later block quietly overrides parts of the first, so nobody knows which rule wins. Keep one block per component.');
+
+at('motion', 'When motion helps');
+mc('A panel swap takes 900 ms and runs many times a session. What should change?', 'Shorten it to about 200–400 ms',
+  ['Make it 2 seconds', 'Add a sound', 'Keep it, as slow motion always looks smooth and calm'], 'Layout changes feel quick at 200–400 ms. Repeated slow motion becomes waiting.');
+mc('Which motion is decoration rather than explanation?', 'Cards growing in on every page load',
+  ['A panel sliding from the button that opened it', 'A highlight on the item just added', 'A shake on a wrong password'], 'The others tell you where something came from or what changed. Decoration is fine once, but costs time on every visit.');
+tf('Motion that shows where a panel came from helps users follow the change.', true, 'It links the new state to the action that caused it.');
+
+at('motion', 'What to animate (and what not to)');
+mc('A login card animates `width`. Why can the text inside look jittery?', 'The text rewraps on every frame',
+  ['`width` cannot be animated', 'The GPU is too slow for text', 'The font files are downloaded again on every frame'], 'Each frame changes the layout. Animate `transform` or fade with `opacity` instead.');
+
+at('motion', 'Timing and easing');
+mc('Which easing suits an element leaving the screen?', '`ease-in`',
+  ['`ease-out`', '`linear`', '`step-end`'], 'It starts slowly and speeds away. Entering things use `ease-out`.');
+mc('What does `cubic-bezier()` let you do?', 'Define your own easing curve',
+  ['Draw curved borders', 'Bend text along a path', 'Set a colour gradient between two custom properties'], 'Keep a few custom curves as tokens and reuse them.');
+
+at('motion', 'Reduced motion');
+mc('Why is `!important` acceptable in a reduced-motion rule?', 'It must beat every component’s animation',
+  ['It makes the rule load first', 'Media queries require it', 'It turns off JavaScript animations on the page as well'], 'The rule is meant to override everything, which is the rare case `!important` is for.');
+mc('Which illness is the main reason for the reduced-motion setting?', 'Vestibular disorders that cause dizziness',
+  ['Colour blindness', 'Poor eyesight that makes small text hard to read', 'Hearing loss'], 'Large movement on screen can make some people dizzy or sick.');
+
+at('forms', 'Error and feedback states');
+mc('A failed login silently reloads an empty form. What is the main problem?', 'The user does not know what went wrong',
+  ['The page loads too slowly', 'The password is shown', 'Screen readers cannot read forms that reload the page'], 'Show a clear message near the form, and keep what they typed, except the password.');
+
+at('process', 'Sketch, wireframe, then style');
+mc('When do the design tokens come in?', 'After the wireframe settles layout and hierarchy',
+  ['Before any sketching', 'Only after launch', 'Never, on small sites with only a page or two'], 'Colours and type go on once the structure works in grey.');
+mc('Which tools suit a quick wireframe?', 'Paper, Excalidraw or Figma',
+  ['A finished stylesheet', 'A database', 'A photo editor, with every colour already chosen'], 'Anything that is fast to change and throw away.');
+
+at('process', 'Visual direction and consistency');
+mc('The cards are bold with thick outlines, but the inputs keep the browser’s thin grey border. What is the fix?', 'Give inputs the same border weight and radius',
+  ['Remove the card outlines', 'Make the inputs invisible', 'Use a new, more playful font for all the inputs'], 'Same visual language everywhere: inputs follow the card style.');
+mc('Which rule sums up consistency?', 'Same thing, same look; different thing, different look',
+  ['Every element looks unique', 'Use as many colours as possible', 'Only buttons need a style'], 'People learn the look once and then trust it.');

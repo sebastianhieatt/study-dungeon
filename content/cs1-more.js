@@ -559,3 +559,399 @@ for (int i = 0; i <= 4; i++)
     sum += a[i];`, 3, 'a[4] is out of bounds, which is undefined behaviour. Use `i < 4`.');
 at('underhood', 'Virtual tables');
 mc('An object of a class with virtual functions carries an extra hidden member. What is it?', 'A pointer to the class’s vtable', ['A copy of the whole vtable', 'The name of the class as text', 'A pointer to its base object'], 'That costs 8 bytes per object on a 64-bit machine.');
+
+// ---- Third batch: at least 8 questions per topic ----
+at('coroutines', 'What a coroutine is');
+mc('A coroutine is suspended. What starts its body running again?', 'A call that resumes it',
+  ['The operating system, after a time slice', 'A hardware timer interrupt on the core', 'The garbage collector when memory is low'],
+  'Nothing resumes a coroutine by force. Its owner, or a scheduler or event loop acting for it, chooses when.');
+tf('Coroutines give preemptive multitasking, as threads do.', false, 'They are cooperative: each one decides when to yield. Threads can be interrupted anywhere.');
+
+at('coroutines', 'Generators');
+out('What does this log?', `function* count(n) {
+  for (let i = n; i > 0; i--) yield i;
+}
+const g = count(3);
+g.next();
+console.log([...g].join(' '));`, '2 1', ['3 2 1', '1', '3 2'], 'The first `next()` takes 3. Spreading collects only what is left.');
+mc('You rewrite a generator by hand as a class. What must it keep as fields?', 'The variables that live across each `yield`',
+  ['Every value it has ever produced', 'A copy of the caller’s whole stack', 'Nothing, as generators need no state'],
+  'That is the state machine the compiler writes for you: where it stopped, plus the locals it will need next time.');
+
+at('coroutines', 'Stackful vs stackless');
+mc('A goroutine starts with a few kilobytes of stack. What happens when it needs more?', 'The runtime grows its stack',
+  ['The program crashes with a stack overflow', 'It moves to a new operating-system thread', 'It turns stackless until it returns'],
+  'Go copies the stack to a bigger block when it fills up. That is how it can afford many small stackful coroutines.');
+tf('In JavaScript, a plain helper called from an `async` function can `await` on its behalf.', false, 'JS coroutines are stackless. The helper must itself be `async`, and the caller must await it.');
+
+at('coroutines', 'C++20 coroutines');
+mc('Which `promise_type` member runs at each `co_yield v`?', '`yield_value(v)`',
+  ['`return_value(v)`', '`initial_suspend()`', '`get_return_object()`'], 'Its return value, often `suspend_always`, decides whether the coroutine pauses there.');
+tf('C++20 comes with a ready-made `std::generator` type.', false, 'C++20 has only the machinery. `std::generator` arrived in C++23.');
+
+at('coroutines', 'async/await is coroutines');
+out('What does this log?', `const log = [];
+setTimeout(() => log.push('B'), 0);
+(async () => {
+  log.push('C');
+  await null;
+  log.push('D');
+})();
+log.push('E');
+setTimeout(() => console.log(log.join('')), 5);`, 'CEDB', ['CDEB', 'CEBD', 'BCED'],
+  'The async body runs at once, up to `await`. D then waits for a microtask, which runs before any timer, so B comes last.');
+
+at('coroutines', 'Coroutines on a microcontroller');
+mc('Why must two `CO_YIELD`s in a protothread never share a line?', 'Each uses `__LINE__` as its case label',
+  ['The compiler allows one macro per line', 'Both yields would run twice in a row', 'The ESP32 cannot jump into a line'],
+  'Two yields on one line make two `case` labels with the same number, which does not compile.');
+mc('Compared with FreeRTOS tasks, what do stackless coroutines save on an ESP32?', 'A separate stack in RAM for each task',
+  ['All of the flash used by the program', 'The need for any main loop', 'Interrupts from the hardware timers that switch tasks'],
+  'Each task needs its own stack, often several KB. A stackless frame keeps only the locals that cross a yield.');
+
+at('ownership', 'RAII');
+mc('A function returns early from a block that holds a `std::unique_ptr`. What happens to the object?', 'It is deleted as the block is left',
+  ['It leaks until the program ends', 'It is deleted at the next collection', 'It is deleted only if you call `reset()`'],
+  'The destructor runs on every way out of the scope, early returns included.');
+tf('In C++, destructors still run when an exception leaves their scope.', true, 'Stack unwinding destroys the objects in every scope it leaves. That is what makes RAII safe.');
+
+at('ownership', 'Move semantics');
+out('What does this print?', `std::string a = "hello";
+std::string b = std::move(a);
+a = "hi";
+std::cout << a << ' ' << b;`, 'hi hello', ['hello hello', 'hi hi', 'hello hi'], 'Giving a moved-from string a new value is allowed. After that it is an ordinary string again.');
+
+at('ownership', 'unique_ptr');
+mc('A function takes `std::unique_ptr<Node> n` by value. What must the caller write?', '`f(std::move(p))`, giving up `p`',
+  ['`f(p)`, which copies the pointer', '`f(&p)`, which passes its address', '`f(*p)`, which passes the object'],
+  'A `unique_ptr` cannot be copied, so the caller hands over ownership on purpose, where everyone can see it.');
+out('What does this print?', `auto p = std::make_unique<int>(7);
+int* raw = p.get();
+auto q = std::move(p);
+std::cout << (p == nullptr) << *raw;`, '17', ['07', '10', 'It does not compile'],
+  'Moving passes ownership to `q` and empties `p`. The object itself stays put, so `raw` still points at 7.');
+
+at('ownership', 'shared_ptr and its control block');
+mc('An object must hand out a `shared_ptr` to itself. What should its class use?', '`shared_from_this()`, from a base',
+  ['`std::shared_ptr<T>(this)`', '`std::make_shared<T>(*this)`', '`std::unique_ptr<T>(this)`'],
+  '`enable_shared_from_this` finds the existing control block. A new `shared_ptr` from `this` makes a second block and a double delete.');
+
+at('ownership', 'weak_ptr and cycles');
+out('What does this print?', `auto s = std::make_shared<int>(4);
+std::weak_ptr<int> w = s;
+std::cout << s.use_count();
+auto t = w.lock();
+std::cout << s.use_count();`, '12', ['11', '22', '21'], 'A `weak_ptr` adds no strong count. `lock()` returns a real `shared_ptr`, so the count goes up to 2.');
+tf('A `weak_ptr` keeps the control block alive after the object is deleted.', true, 'The weak count keeps the block, so `expired()` and `lock()` can still answer safely.');
+mc('A cache maps names to big textures, but must not keep unused ones alive. What should it store?', '`weak_ptr`s to them',
+  ['`shared_ptr`s to them', '`unique_ptr`s to them', 'Copies of every texture'],
+  'The cache can `lock()` a texture while someone else still owns it. Once the last owner lets go, the texture is freed.');
+
+at('ownership', 'Intrusive pointers');
+mc('Why can an intrusive pointer be rebuilt from a raw `this`, while `shared_ptr<T>(this)` is a bug?', 'The count is inside the object itself',
+  ['Raw pointers are always safe in C++', 'Intrusive pointers never free anything', 'The compiler adds a hidden vtable for it'],
+  'Every pointer finds the same count in the object, so no second count can appear.');
+out('What does this print?', `typedef struct { int refs; } Obj;
+void retain(Obj *o) { o->refs++; }
+int release(Obj *o) { return --o->refs == 0; }
+
+Obj o = {1};
+retain(&o);
+printf("%d", release(&o));
+printf("%d", release(&o));`, '01', ['10', '11', '00'],
+  'After `retain` there are two owners. The first release leaves 1, so 0. The second reaches zero and returns 1: time to free.');
+mc('Which of these uses an intrusive count?', 'The Linux kernel’s `kref`',
+  ['A `shared_ptr` from `make_shared`', 'A `unique_ptr` with a custom deleter', 'The tracing collector in Java'],
+  'A `kref` sits inside the structure it counts. `make_shared` puts its count next to the object, but in a separate control block.');
+
+at('ownership', 'Rust\'s borrow checker');
+mc('Rust rejects `let s = &v;` while a `&mut v` is still in use. Which rule is that?', 'One writer or many readers, never both',
+  ['Every value must be cloned before reading', 'References cannot point at vectors', 'A value can be borrowed only once in total'],
+  'A shared borrow while a mutable one is alive could see half-finished changes, so it is refused at compile time.');
+tf('Rust frees memory with a garbage collector running in the background.', false, 'Ownership decides at compile time where each value is dropped. There is no collector.');
+
+at('memory', 'The memory hierarchy');
+mc('An L1 hit takes about 1 ns. About how long does an SSD read take?', 'About 100 µs, 100,000 times longer',
+  ['About 10 ns, 10 times longer', 'About 100 ns, the same as RAM', 'About 1 s, a billion times longer'],
+  'Each step down the hierarchy is far slower. Disk is in a different league from RAM.');
+tf('A RAM miss costs about as long as a single add instruction.', false, 'At around 100 ns, one miss costs as much time as hundreds of simple instructions.');
+mc('A core loads a value. Which store does it check first?', 'L1 cache', ['L3 cache', 'Main memory', 'L2 cache'], 'L1 is the smallest and fastest. Only on a miss does the search go on to L2, L3 and then RAM.');
+
+at('memory', 'Cache lines and locality');
+mc('An array of 1,000 `int`s starts at the start of a 64-byte line. How many lines does one full pass touch?', '63',
+  ['1,000', '16', '250'], '4,000 bytes / 64 = 62.5, so 63 lines. Each miss brings 16 `int`s along.');
+
+at('memory', 'Array of structs vs struct of arrays');
+mc('An entity system keeps all positions in one array and all health values in another. Which layout is this?', 'Struct of arrays',
+  ['Array of structs', 'A linked list of entities', 'A hash map for each entity'], 'Each field gets its own array. That is data-oriented design.');
+tf('Struct of arrays is always faster than array of structs.', false, 'It wins when a loop reads a few fields of many items. When a loop uses every field of one item, AoS keeps them on one line.');
+
+at('memory', 'Arena allocators');
+mc('An arena holds 1,024 bytes with `used = 1,000`. A 32-byte block is asked for, aligned to 16. What happens?', 'It returns `NULL`, as it is full',
+  ['It returns the block at byte 1,000', 'It returns the block at byte 1,008', 'It grows itself to 2,048 bytes'],
+  'Aligning gives 1,008, and 1,008 + 32 = 1,040 is past the end.');
+mc('Why do memory leaks inside one PHP request rarely matter?', 'The request’s memory is all thrown away at the end',
+  ['PHP has no heap at all', 'PHP checks for leaks before each line', 'Leaked memory is moved to disk until the server restarts'],
+  'Each request works like an arena: lots of small objects, one reset when it finishes.');
+
+at('memory', 'Pool allocators and free lists');
+out('This pool keeps its free list as indexes. What does it print?', `int next[4] = {1, 2, 3, -1};
+int head = 0;
+
+int a = head; head = next[a];
+int b = head; head = next[b];
+next[a] = head; head = a;
+printf("%d %d", head, next[head]);`, '0 2', ['2 3', '1 2', '0 1'],
+  'Two allocations take blocks 0 and 1. Freeing 0 pushes it back on top, pointing at block 2.');
+tf('A pool allocator can hand out blocks of any size.', false, 'Every block has the same size. That is why alloc and free are O(1), with no fragmentation.');
+
+at('memory', 'Small-buffer optimization');
+mc('Why is `sizeof(std::string)` often 32 bytes on a 64-bit system, when a pointer and a length need only 16?', 'It keeps room for a short string inside',
+  ['It stores a hash of the text for speed', 'Each string keeps a reference count', 'It is padded out to a whole cache line, 64 bytes, for speed'],
+  'The extra bytes hold short text inline, so no heap allocation is needed for it.');
+tf('A `std::function` holding a small lambda may not allocate on the heap at all.', true, 'Many libraries store small callables inline: the same small-buffer trick as strings.');
+mc('A program builds millions of strings of about 40 characters each. Does small-buffer optimization help?', 'No: they are too long to fit inside',
+  ['Yes: every string is stored inside', 'Yes: it shares the text between strings', 'No: it only works for `char` arrays'],
+  'The inline buffer holds about 15 to 22 characters. Longer strings go to the heap as usual.');
+
+at('concurrency', 'Data races');
+mc('Which change removes the data race on a shared `int` counter?', 'Make it `std::atomic<int>`',
+  ['Mark it `volatile`', 'Make it `static`', 'Read it twice in a row'],
+  '`volatile` stops some compiler tricks, but gives no atomicity and no ordering between threads.');
+tf('A data race needs at least one of the two accesses to be a write.', true, 'Two threads that only read the same value do not race.');
+
+at('concurrency', 'Atomics and compare-and-swap');
+out('What does this print?', `#include <atomic>
+std::atomic<int> x{5};
+int e = 5;
+bool a = x.compare_exchange_strong(e, 9);
+bool b = x.compare_exchange_strong(e, 7);
+std::cout << a << b << ' ' << x << ' ' << e;`, '10 9 9', ['11 7 5', '10 9 5', '11 7 9'],
+  'The first swap expects 5 and finds 5, so x becomes 9. The second still expects 5, finds 9 and fails; on failure, `e` is given the current value, 9.');
+mc('What does `x.fetch_add(1)` return?', 'The value before the add',
+  ['The value after the add', '`true` if the add worked', 'Nothing: it returns `void`'], 'Like `x++`, it hands back the old value. That is handy for taking a unique ticket number.');
+
+at('concurrency', 'Memory ordering');
+mc('Which memory order do `std::atomic` operations use if you name none?', '`seq_cst`',
+  ['`relaxed`', '`acquire`', '`release`'], 'Sequential consistency is the default: one order that every thread agrees on. Simplest, and slowest.');
+mc('A statistics counter is only read after every thread has been joined. Which order is enough for its increments?', '`relaxed`',
+  ['`seq_cst` on every increment', '`acquire` on every increment', 'A mutex around each increment'],
+  'Each increment only needs to be indivisible. Joining the threads already makes the final value visible.');
+mc('Which memory order should a store that publishes data use?', '`release`',
+  ['`acquire`', '`relaxed`', '`consume`'], 'A release store makes every earlier write visible to a thread that reads it with an acquire load.');
+
+at('concurrency', 'A lock-free stack and the ABA problem');
+mc('In the ABA problem, what has really changed when the CAS on the head succeeds?', 'The `next` it read earlier is stale',
+  ['The head points at another address', 'The CAS instruction was cut in half', 'Nothing: the stack is still correct'],
+  'The head is A again, but the node A pointed to was popped and may be freed.');
+mc('A tagged pointer pairs the head with a counter. When does the counter change?', 'On every successful update of the head',
+  ['Only when a node is freed', 'Once every second', 'Only when two threads collide on the same node at once'],
+  'A counter that only goes up makes the old (A, tag) pair different from the new one.');
+mc('Why does the ABA problem depend on memory being reused?', 'Address A has to come back as the head',
+  ['Freed memory is always set to zero', 'A CAS only works on fresh memory', 'Reuse makes the pointers larger'],
+  'If A were never reused, the head could never equal A again after it was popped.');
+
+at('concurrency', 'Single-producer single-consumer ring buffer');
+mc('Why must N be a power of two when the indexes grow forever?', 'So `h % N` stays right when the index wraps',
+  ['So the buffer fits in one cache line', 'So push and pop can share one index', 'Atomics only work on powers of two'],
+  'Unsigned indexes wrap at 2⁶⁴. Only when N divides 2⁶⁴ does `% N` carry on smoothly across the wrap.');
+mc('N = 4, head = 6 and tail = 6. What does `pop` return?', '`false`, as the buffer is empty',
+  ['`true`, with the item in slot 2', '`false`, as the buffer is full', '`true`, with the item in slot 0'], 'Equal indexes mean nothing waits. Full would be head − tail = 4.');
+
+at('concurrency', 'Deadlock and priority inversion');
+mc('What stopped the Mars Pathfinder lander resetting in 1997?', 'Turning on priority inheritance remotely',
+  ['Replacing a faulty memory chip', 'Lowering the clock speed of the CPU', 'Removing every lock from the code'],
+  'A low-priority task held a lock that a high-priority task needed, while medium-priority work kept it from running.');
+
+at('structures', 'Bloom filters');
+mc('A Bloom filter has m bits and holds n items. Which number of hash functions k gives the fewest false positives?', '(m/n) · ln 2',
+  ['m · n', 'n / m', 'log₂ m'], 'Too few hashes check too little. Too many fill the array with ones.');
+mc('Which kind of Bloom filter can delete items?', 'A counting Bloom filter',
+  ['One with more hash functions', 'One with fewer bits', 'A sorted Bloom filter'], 'Small counters replace the bits, so deleting lowers them without wiping out other items.');
+
+at('structures', 'Skip lists');
+mc('Why are skip lists easier to make concurrent than red-black trees?', 'An insert only changes a few nearby links',
+  ['They never need any locks at all', 'They store no pointers', 'They keep no order between items'],
+  'A tree may rotate nodes far from the change. A skip list insert only splices in one node per level.');
+tf('Redis uses skip lists for its sorted sets.', true, 'They give O(log n) inserts and range queries, with simple code.');
+
+at('structures', 'Persistent data structures');
+mc('A persistent segment tree keeps one version per prefix of an array. What can it answer quickly?', 'The k-th smallest value in a range',
+  ['Whether the array is sorted', 'How many arrays are different', 'The longest path in a graph'],
+  'Subtracting two versions gives the counts for any range, which can then be searched for the k-th value.');
+tf('Path copying changes old nodes in place to save memory.', false, 'It never changes a node. It copies the path to the change and shares the rest.');
+mc('An editor keeps each version of a document as a persistent tree. How does undo work?', 'It goes back to the previous root',
+  ['It replays every edit backwards', 'It reloads the file from disk', 'It copies the whole tree again'], 'Every old version is still complete and readable, so undo just picks the earlier root.');
+
+at('structures', 'Ropes');
+tf('Splitting a balanced rope in two takes O(log n) time.', true, 'Only the nodes along one path from the root are cut or copied.');
+mc('Why does a rope keep chunks of text in its leaves, not one character each?', 'Fewer nodes, so less memory and fewer jumps',
+  ['Single characters cannot be stored in a tree', 'Chunks keep the tree unbalanced on purpose', 'It lets the rope drop the length field'],
+  'A node per character would mean a pointer or two per byte, and a cache miss at almost every step.');
+
+at('structures', 'Union-find with both tricks');
+mc('Which problem suits union-find?', 'Are two farms connected, as roads are added?',
+  ['Shortest path with weighted roads', 'Sorting cows by height', 'Counting inversions in an array'],
+  'Union-find answers "same group?" while groups only ever merge.');
+tf('Union-find can split a group back into two.', false, 'It only merges. Splitting needs another structure, or handling the queries in reverse.');
+mc('With only path compression, a find on a long chain is slow the first time. What about the second time?', 'Fast, as the chain now points at the root',
+  ['Just as slow as the first time', 'Slower, as the chain doubles', 'It overflows the stack'],
+  'The first find points every node it passed straight at the root.');
+
+at('structures', 'Fenwick trees');
+out('What does this print?', `int bit[9] = {};
+void add(int i, int d) {
+  for (; i <= 8; i += i & -i) bit[i] += d;
+}
+
+add(3, 5);
+std::cout << bit[3] << bit[4] << bit[8];`, '555', ['500', '050', '505'],
+  '`add(3)` visits 3, then 3 + 1 = 4, then 4 + 4 = 8. Each of those ranges contains index 3.');
+
+at('structures', 'Bitboards and bit tricks');
+out('What does this print?', `unsigned x = 44;
+std::cout << __builtin_popcount(x) << ' ';
+std::cout << __builtin_ctz(x);`, '3 2', ['2 3', '3 5', '4 2'], '44 is `101100`: three ones, and two zeros below the lowest one.');
+mc('Which mask holds the bottom row of an 8 × 8 bitboard, bits 0 to 7?', '`0xFF`',
+  ['`0x80`', '`0xFF00`', '`0x0101010101010101`'], 'Eight ones in the lowest byte. `0x0101…` is the first column, one bit from each row.');
+
+at('compiletime', 'constexpr and consteval');
+mc('Before C++26, why does a `constexpr` sine table need its own formula?', '`std::sin` is not `constexpr` yet',
+  ['Tables cannot hold floats', 'Compilers cannot multiply at compile time', '`constexpr` forbids loops'], 'So pre-C++26 tables use a polynomial or a Taylor series written by hand.');
+
+at('compiletime', 'Templates are a programming language');
+out('What does this print?', `template <int N> struct P {
+  static constexpr int v = 2 * P<N - 1>::v;
+};
+template <> struct P<0> {
+  static constexpr int v = 1;
+};
+
+std::cout << P<5>::v;`, '32', ['10', '25', '16'], 'Each level doubles, and the specialisation for 0 starts at 1: 2⁵ = 32.');
+mc('Templates can compute types, not just numbers. Which standard tool does that?', '`std::conditional_t<B, T, F>`',
+  ['`std::sqrt(x)`', '`std::printf(...)`', '`std::rand()`'], 'It picks T or F at compile time, depending on B: an `if` that returns a type.');
+
+at('compiletime', 'Concepts');
+out('What does this print?', `#include <concepts>
+template <class T>
+concept Small = sizeof(T) <= 4;
+
+std::cout << Small<char> << Small<double>;`, '10', ['01', '11', '00'], 'A `char` is 1 byte and a `double` is 8. A concept is a compile-time `bool`.');
+mc('Which concept from `<concepts>` accepts `int` and `long` but not `double`?', '`std::integral`',
+  ['`std::floating_point`', '`std::copyable`', '`std::same_as<int>`'], '`copyable` also accepts `double`, and `same_as<int>` turns down `long`.');
+tf('A template can also be constrained with `requires` after its parameter list.', true, '`template <Vec V>` and `template <class V> requires Vec<V>` mean the same thing.');
+
+at('compiletime', 'CRTP: static polymorphism');
+mc('Which call reaches `Derived::advect` from inside `Solver<Derived>`?', '`static_cast<Derived*>(this)->advect()`',
+  ['`this->advect()` through a vtable', '`dynamic_cast<Solver*>(this)->advect()`', '`Derived::advect()` with no object'],
+  'The base knows its derived type from the template argument, so a static cast is safe and free.');
+tf('With CRTP, `Solver<Flip>` and `Solver<Mac>` are two unrelated base classes.', true, 'Each one is its own type, so you cannot keep both in one array of `Solver*`.');
+
+at('compiletime', 'Type erasure');
+mc('Which part of the type-erasure pattern is a template?', 'The `Model<T>` that wraps each type',
+  ['The `Concept` interface', 'The outer `Drawable` class itself', 'The `draw()` method of `Circle`'],
+  'One `Model<T>` is made for each wrapped type. Everything outside sees only the plain `Concept` interface.');
+tf('`std::any` can hold a value of any copyable type.', true, 'It hides the type and gives it back only through `any_cast` with the right type.');
+mc('Why does a type-erased `Drawable` usually allocate on the heap?', 'Each wrapped type can have a different size',
+  ['Virtual functions only work on the heap', 'The heap is faster than the stack', 'It keeps a spare copy for undo'],
+  'A fixed-size object cannot hold any type directly, so it points to one. Small types may fit an inline buffer instead.');
+
+at('compiletime', 'Expression templates');
+mc('Which C++ library uses expression templates for matrices?', 'Eigen',
+  ['jQuery', 'SQLite', 'OpenSSL'], 'That is how its matrix code matches loops written by hand.');
+mc('With expression templates, how many loops does `r = a + b + c` run?', 'One',
+  ['Two', 'Three', 'None'], 'The sums are only described. Assignment runs one loop that adds three elements at a time.');
+tf('Expression templates let `r = a * 2 + b` become one pass over the data.', true, 'The scale and the add are both nodes in the expression, fused when it is assigned.');
+
+at('functional', 'Closures');
+out('What does this log?', `const fs = [];
+for (let i = 0; i < 3; i++)
+  fs.push(() => i * 10);
+console.log(fs.map(f => f()).join(' '));`, '0 10 20', ['30 30 30', '20 20 20', '0 0 0'],
+  '`let` makes a new `i` for each loop, so each closure keeps its own.');
+mc('What does `[=]` capture in a C++ lambda?', 'Each variable it uses, by value',
+  ['Every variable in scope, by reference', 'Only the global variables', 'Nothing until you name them'],
+  'The lambda gets a copy of each local it mentions. `[&]` would refer to them instead.');
+
+at('functional', 'Tail calls');
+mc('Which browser engine implements the proper tail calls in the JavaScript standard?', 'Safari’s',
+  ['Chrome’s', 'Firefox’s', 'None of them'], 'They are in the spec, but only Safari’s engine does them.');
+out('What does this print?', `long fact(long n, long acc) {
+  return n <= 1 ? acc : fact(n - 1, n * acc);
+}
+
+std::cout << fact(5, 1);`, '120', ['24', '5', '720'], 'The total travels in `acc`: 5, 20, 60, 120. The call is the last step, so it is a tail call.');
+tf('`return 1 + f(x);` is a tail call.', false, 'The caller still has to add 1 after `f` returns, so its frame must stay.');
+
+at('functional', 'Continuations and CPS');
+out('What does this log?', `function add(a, b, k) { k(a + b); }
+function sq(x, k) { k(x * x); }
+add(1, 2, r => sq(r, s => console.log(s)));`, '9', ['6', '3', '5'], 'Each result goes into the next callback: 1 + 2 = 3, then 3 × 3 = 9.');
+mc('"Callback hell" is what kind of code written by hand?', 'Continuation-passing style',
+  ['Tail-recursive code', 'Pattern matching', 'Object-oriented code'], 'Each callback is the rest of the work. `async`/`await` lets the compiler write it for you.');
+
+at('functional', 'Lazy evaluation');
+out('What does this print?', `#include <ranges>
+auto v = std::views::iota(1, 10)
+  | std::views::filter(
+      [](int x) { return x % 3 == 0; });
+for (int x : v) std::cout << x;`, '369', ['36', '3456789', '0369'], '`iota(1, 10)` gives 1 to 9, and the filter keeps the multiples of 3.');
+tf('C++20 range views compute nothing until you loop over them.', true, 'A view only describes the steps. Each element is made when the loop asks for it.');
+
+at('functional', 'Memoization and the Y combinator');
+out('How many times does `f` run in total?', `const memo = new Map();
+let calls = 0;
+function f(n) {
+  calls++;
+  if (n < 2) return n;
+  if (memo.has(n)) return memo.get(n);
+  const v = f(n - 1) + f(n - 2);
+  memo.set(n, v);
+  return v;
+}
+f(5);
+console.log(calls);`, '9', ['15', '5', '6'],
+  'f(5), f(4), f(3), f(2), f(1) and f(0) run down the left side, then f(1), f(2) and f(3) are answered from the cache: 9.');
+mc('C++23 "deducing this" lets a lambda do what?', 'Call itself recursively',
+  ['Capture variables by move', 'Run only at compile time', 'Return several values'], 'With `this auto self` as its first parameter, it can call `self(n - 1)`.');
+
+at('functional', 'Algebraic data types and pattern matching');
+mc('A `char` has 256 values. How many does `std::variant<bool, char>` have?', '258',
+  ['512', '256', '2'], 'A sum type adds the cases: 2 + 256. A struct of both would multiply them: 512.');
+mc('Which Java feature gives sum types with checked `switch`es?', 'Sealed interfaces',
+  ['Checked exceptions', 'Generic wildcards', 'Abstract classes alone'], 'Java 21 can check that a `switch` covers every class that a sealed interface permits.');
+
+at('underhood', 'Garbage collection');
+mc('Why does PHP need a cycle collector on top of reference counting?', 'Counts in a cycle never reach zero',
+  ['Reference counting is too slow', 'Cycles corrupt the counts', 'PHP cannot free strings'], 'Two objects that point at each other keep each other alive, so something must find such cycles.');
+tf('A young-generation collection usually frees most of the objects it looks at.', true, 'Most objects die young, which is why collecting the young area often pays off.');
+
+at('underhood', 'Virtual tables');
+mc('A program has 3 classes with virtual functions and 1,000 objects of each. How many vtables are there?', '3',
+  ['3,000', '1,000', '1'], 'There is one vtable per class. Each object holds only a pointer to its class’s table.');
+
+at('underhood', 'Floating-point surprises');
+out('What does this print?', `float a = 1e8f, b = -1e8f, c = 1.0f;
+printf("%g %g", (a + b) + c, a + (b + c));`, '1 0', ['1 1', '0 0', '0 1'],
+  '`b + c` cannot hold the 1 next to 100 million, so it is lost. Float addition is not associative.');
+tf('In IEEE 754, `NaN == NaN` is false.', true, 'NaN is not equal to anything, not even itself. `x != x` is a classic NaN test.');
+
+at('underhood', 'Fixed-point arithmetic');
+out('What does this print?', `#include <stdint.h>
+int32_t a = 3 << 16, b = 1 << 15;
+int32_t p = (int32_t)(((int64_t)a * b) >> 16);
+printf("%d", p);`, '98304', ['49152', '196608', '1'], '3 × 0.5 = 1.5, and 1.5 × 65,536 = 98,304.');
+mc('The ESP32-S3 has a single-precision FPU. What is slow on it?', '`double` maths, done in software',
+  ['`float` addition', 'Integer multiplication', 'Bit shifts'], 'The FPU only handles 32-bit floats. `double` operations fall back to library code.');
+
+at('underhood', 'Undefined behavior and the optimizer');
+mc('Why may a compiler turn `if (x + 1 > x)` into `if (true)` for an `int x`?', 'Signed overflow is undefined, so it assumes none',
+  ['It checks every possible value of `x`', '`int` values in C wrap round to zero', '`x + 1` is always done in `long`'],
+  'If overflow cannot happen, x + 1 is always bigger than x.');
+tf('Reading an uninitialised local `int` in C is undefined behaviour.', true, 'Its value could be anything, and the optimiser may assume the read never happens.');
+
+at('underhood', 'JIT compilers and hidden classes');
+mc('A hot function always gets integers, then one day gets a string. What does the JIT do?', 'Deoptimizes and falls back to slower code',
+  ['Crashes with a type error', 'Converts the string to 0', 'Ignores the string entirely'], 'A guard notices the guess was wrong and leaves the fast code. It may compile again later.');
+mc('In which order should a constructor set its fields, for the JIT?', 'The same order for every object',
+  ['Alphabetical order', 'A random order each time', 'The biggest values first'], 'Same order, same hidden class. One shape keeps the inline cache fast.');

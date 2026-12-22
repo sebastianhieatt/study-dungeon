@@ -298,3 +298,187 @@ at('http', 'Redirects and Post/Redirect/Get');
 mc('Which header sends the browser to another page?', '`Location`', ['`Referer`', '`Content-Type`', '`Set-Cookie`'], 'It goes with a 3xx status, such as 302 or 303.');
 at('http', 'Seeing it yourself in DevTools');
 mc('A click does nothing. Where do you look first in DevTools?', 'The Console, for a red error', ['The Elements tab, for the colours', 'The Application tab, for cookies', 'The Performance tab, for frames'], 'A script that threw an error stops right there.');
+
+// ---- Third batch: at least 8 questions per topic ----
+at('http', 'Methods and status codes');
+mc('Someone tries to sign up as "sam", but that name is taken. Which status fits best?', '409 Conflict',
+  ['200 OK', '500 Internal Server Error', '301 Moved Permanently'], 'The request clashes with what is already stored. 400 with a clear message also works.');
+
+at('http', 'Redirects and Post/Redirect/Get');
+mc('Why must `header("Location: ...")` come before any HTML is echoed?', 'Headers are sent before the body starts',
+  ['PHP reads files from the bottom up', 'Browsers ignore headers after line 10', 'The redirect would loop forever between the two pages'],
+  'Once any output starts the body, the headers have already gone. PHP then warns that it cannot change them.');
+tf('After `header("Location: ...")`, PHP stops running the script by itself.', false, 'It carries on unless you call `exit`, and the rest of the page is still sent.');
+
+at('http', 'Cookies and sessions under the hood');
+mc('Which flag sends a cookie only over HTTPS?', '`Secure`',
+  ['`HttpOnly`', '`SameSite=Lax`', '`Path=/`'], '`HttpOnly` hides it from scripts, and `SameSite` limits cross-site sending.');
+mc('Why must the session cookie options be set before `session_start()`?', 'The cookie is sent when the session starts',
+  ['PHP forgets options after one line', 'Sessions cannot change cookies at all', 'Browsers read every cookie option before the page itself'],
+  '`session_start()` sends the `Set-Cookie` header. Options set afterwards come too late for it.');
+
+at('http', 'Seeing it yourself in DevTools');
+mc('In the Network tab, where do you see the fields a form sent?', 'Payload',
+  ['Preview', 'Timing', 'Initiator'], 'Headers shows the method, status and cookies; Payload shows the form fields.');
+mc('You delete the `PHPSESSID` cookie in DevTools and reload. What happens?', 'You are logged out',
+  ['Nothing changes', 'The server deletes your account', 'The page shows an error 500'],
+  'Without the ID, the server cannot find your session, so you look like a new visitor.');
+
+at('auth', 'One script per action');
+mc('One file handles sign-in, sign-up and the members page. Why is that risky?', 'An odd path can fall through to the page',
+  ['PHP allows one form per file', 'It makes the passwords longer', 'Browsers cache a file with several forms for far too long'],
+  'With many branches, an input that matches none of them can reach the page below. One script per action has one success path.');
+mc('In a fail-closed login, what happens for an unknown username?', 'The same as for a wrong password',
+  ['A new account is made', 'The members page loads', 'A detailed error names the missing account'], 'Both take one path: "not logged in". There is no third branch to fall through.');
+tf('Giving each action its own script, such as `login.php` and `logout.php`, makes each success path easier to check.', true, 'Each script does one job, so you can read its one way in and its failures at a glance.');
+
+at('auth', 'Guarding pages');
+tf('A hidden form field can be trusted, because users cannot see it.', false, 'Anyone can edit the form or send any request they like. Trust only the session and the database.');
+mc('Why put the login check in one function that every protected page requires?', 'So a new page cannot forget it',
+  ['Functions run faster than inline code', 'PHP allows one check per site', 'It hides the session from users'],
+  'One line at the top of each page calls it. Change the rule once, and every page follows.');
+
+at('auth', 'Session fixation and logout');
+mc('Which PHP call should run right after a successful login?', '`session_regenerate_id(true)`',
+  ['`session_destroy()`', '`session_unset()`', '`session_write_close()`'], 'A fresh ID means any ID an attacker planted is worthless from then on.');
+mc('Why should logging out be a POST button, not a link?', 'A link can be fired by another site or a prefetch',
+  ['Links cannot reach PHP files', 'POST requests are faster', 'HTML requires a button for anything that touches the session'],
+  'A GET should change nothing. An `<img>` elsewhere, or the browser prefetching, could log the user out.');
+
+at('auth', 'XSS and output escaping');
+mc('A page prints `$_GET["error"]` straight into its HTML. What attack does that allow?', 'Reflected XSS',
+  ['SQL injection', 'CSRF', 'Session fixation'], 'Anyone can craft a link with a script in `error` and send it to a victim. Show a fixed message picked by a code instead.');
+mc("Which call escapes text safely for an HTML attribute in PHP?", "`htmlspecialchars($s, ENT_QUOTES, 'UTF-8')`",
+  ['`strip_tags($s)` alone', '`addslashes($s)`', '`trim($s)`'], '`ENT_QUOTES` escapes both kinds of quote, so the text cannot break out of the attribute.');
+
+at('auth', 'CSRF tokens');
+mc('A login page is a plain `.html` file. Why can it not carry a CSRF token?', 'Nothing on the server prints a token into it',
+  ['HTML forms cannot have hidden fields', 'Tokens only work with GET', 'Static files cannot read or send any cookies at all'],
+  'The token is made per session and printed into the form. A static file is the same for everyone, so rename it to `.php`.');
+
+at('auth', 'Brute force and account enumeration');
+mc('A limiter allows 5 failed logins per 15 minutes. What should it count?', 'Failures by username and by IP',
+  ['Only successful logins', 'Failures by browser type', 'All visits to the home page, from anyone'], 'By username stops guessing one account. By IP stops one attacker trying many names.');
+tf('Rate-limiting a sign-up form is pointless, as it never checks passwords.', false, 'It can still be used to test which names exist, so limit it too.');
+
+at('auth', 'The OWASP Top 10 map');
+mc('Passwords are hashed with `password_hash`, but pages are served over plain HTTP. Which risk remains?', 'Cryptographic failures',
+  ['Injection', 'Vulnerable components', 'Server-side request forgery'], 'The password still crosses the network as readable text before it is hashed.');
+mc('Every query uses prepared statements. Which risk does that mainly cover?', 'Injection',
+  ['Broken access control', 'Logging failures', 'Insecure design'], 'Values never become part of the SQL. Who may run the query is a separate question.');
+mc('A site runs a PHP version that no longer gets security fixes. Which risk is that?', 'Vulnerable and outdated components',
+  ['Injection', 'Insecure design', 'Cryptographic failures'], 'Known holes in old versions are public, and attackers scan for them.');
+
+at('databases', 'Configuring PDO properly');
+mc('Which option makes PDO send real prepared statements to MySQL?', '`ATTR_EMULATE_PREPARES => false`',
+  ['`ATTR_ERRMODE => ERRMODE_SILENT`', '`ATTR_PERSISTENT => true`', '`ATTR_CASE => CASE_LOWER`'], 'It also returns integers as integers, not strings.');
+mc('What does `charset=utf8mb4` in the DSN fix?', 'Emoji and every language storing correctly',
+  ['Slow queries on big tables', 'SQL injection in forms', 'Connections dropping when the server is busy at night'], 'MySQL’s older `utf8` stops at three bytes per character, which leaves out emoji.');
+
+at('databases', 'Handling expected errors');
+mc('Which MySQL error code means a duplicate key?', '1062',
+  ['404', '1045', '2002'], 'Its SQLSTATE is 23000. Catch that case and show "that name is taken".');
+mc('A duplicate username is caught. What should the user see?', 'A clear "that name is taken" message',
+  ['The full exception text', 'A blank page', 'The SQL that failed, so the user can fix the query'], 'It is a normal user mistake, not a crash. Real failures get a short generic page and a log entry.');
+tf('Every database exception should be shown to the user, so they can report it.', false, 'Exception messages can contain SQL, host names and paths. Log them, and show a short message.');
+
+at('databases', 'Schema design and constraints');
+mc('Why add a `created_at` column to most tables?', 'It helps with debugging and rate limits',
+  ['MySQL requires one', 'It makes rows smaller', 'It sorts the rows by date without any `ORDER BY`'], 'You will want to know when a row appeared, and count recent ones.');
+mc('Which constraint rejects a row whose `user_id` points at no user?', 'A foreign key',
+  ['A `CHECK` on its length', 'An index on the column', '`AUTO_INCREMENT`'], 'The database refuses references to rows that do not exist.');
+
+at('databases', 'Relationships and joins');
+mc('A join table `favorite(user_id, tool_id)` uses both columns as its primary key. What does that prevent?', 'One user liking one tool twice',
+  ['A tool having many fans', 'A user liking many tools', 'Deleting a user'], 'Each pair can appear once, and lookups by user are indexed.');
+mc('Why is `ORDER BY RAND()` slow on a big table?', 'It sorts the whole table to pick a few rows',
+  ['RAND() is not allowed in MySQL', 'It locks every table', 'It copies the whole table into PHP before sorting it'], 'Fine for 9 rows, slow for 100,000.');
+
+at('databases', 'Transactions and atomic updates');
+mc('Which takes 10 health safely, even with two requests at once?', '`UPDATE player SET hp = hp - 10 WHERE id = ?`',
+  ['Read hp in PHP, subtract, then UPDATE', 'SELECT hp twice, then UPDATE', 'Keep hp in the session instead'],
+  'Doing the arithmetic in one statement lets MySQL lock the row, so no update is lost.');
+tf('Deleting a player from five tables one by one is safe without a transaction.', false, 'If the third DELETE fails, the player is half-deleted. A transaction, or cascading keys, makes it all or nothing.');
+
+at('databases', 'Query count and N+1');
+mc('Which query replaces a PHP loop that removes duplicate room ids?', '`SELECT DISTINCT room_id ...`',
+  ['`SELECT room_id ... LIMIT 1`', '`SELECT COUNT(*) ...`', '`SELECT * ... ORDER BY RAND()`'], 'Let the database remove duplicates, and send fewer rows.');
+mc('A function that runs 2 queries is called 4 times while building one page. How many queries is that?', '8',
+  ['2', '4', '6'], 'Calling the same helper again repeats its queries. Work it out once and pass the result along.');
+
+at('databases', 'Migrations: changing a live schema');
+mc('Where should schema changes live?', 'Numbered SQL files in the repo',
+  ['A comment in a git-ignored file', 'Only in phpMyAdmin', 'In the PHP session'], 'Then every machine can be built the same way, in the same order.');
+mc('How does a migration runner know which files already ran?', 'It records them in a migrations table',
+  ['It compares file sizes', 'It runs every file and ignores errors', 'It asks the user each time'], 'A table of applied names and times. New files are those not in it.');
+tf('Running migration files by hand is fine if they are in git and you note which ran.', true, 'The point is that the changes are recorded and repeatable, not that a tool runs them.');
+
+at('browser', 'A correct HTML skeleton');
+mc('Which doctype does a modern page need?', '`<!DOCTYPE html>`',
+  ['`<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">`', '`<doctype html>`', '`<html doctype="5">`'], 'It is short, it is the only one you need, and it is never closed.');
+tf('Search engines use the `keywords` meta tag to rank pages.', false, 'They ignore it, so it can be deleted.');
+mc('Where may a `<script>` tag go?', 'In the head with `defer`, or at the end of the body',
+  ['After `</html>`', 'After `</body>`', 'Before `<!DOCTYPE html>`'], 'Anything outside `<html>` is an error that the browser quietly fixes for you.');
+
+at('browser', 'Variables, scope and modules');
+mc('In a module script, `count = 1` is written with no keyword. What happens?', 'It throws, as modules use strict mode',
+  ['It makes a global', 'It makes a `const`', 'It is quietly ignored, and `count` stays undefined'], 'Strict mode turns accidental globals into errors. Write `let count = 1`.');
+out('What does this log?', `const add = (a, b = a * 2) => a + b;
+console.log(add(3), add(3, 1));`, '9 4', ['6 4', '9 9', 'NaN 4'],
+  'A default can use an earlier parameter. It is only used when `b` is missing, so the second call adds 3 + 1.');
+
+at('browser', 'The DOM and events');
+mc('Why must the start state be painted before adding a class that starts a CSS transition?', 'A transition needs a painted value to start from',
+  ['Browsers skip the first frame', 'Classes only apply after a second', 'JavaScript always runs after every CSS rule has loaded'],
+  'Without a painted start, the browser jumps straight to the end. Two `requestAnimationFrame` calls, or `@keyframes`, avoid this.');
+mc('What does `el.classList.toggle("open", false)` do?', 'Removes `open`',
+  ['Adds `open`', 'Flips `open`', 'Throws an error'], 'With a second argument, `toggle` adds when it is true and removes when it is false.');
+
+at('browser', 'Passing server data to JavaScript');
+mc('What do flags such as `JSON_HEX_TAG` in `json_encode` stop?', 'A `</script>` in a string ending the script',
+  ['Numbers turning into strings', 'Arrays losing their order', 'Unicode turning into ASCII'], 'They escape `<`, `>`, quotes and `&`, so the data cannot break out of the script block.');
+tf('One listener on a parent still handles clicks on children added later.', true, 'That is event delegation: the click bubbles up, and `closest()` finds the child.');
+
+at('browser', 'Fetch and JSON APIs');
+mc('Which property says a `fetch` response had a 2xx status?', '`res.ok`',
+  ['`res.done`', '`res.success`', '`res.valid`'], '`fetch` resolves on any reply, even 500. Check `res.ok` or `res.status`.');
+
+at('browser', 'Progressive enhancement');
+mc('A form’s `fetch` handler calls `preventDefault()`. With JavaScript off, what happens on submit?', 'The normal POST runs',
+  ['Nothing at all', 'The page crashes', 'The form is sent twice'], 'The handler never runs, so nothing stops the browser’s own form submission.');
+mc('Which of these is a progressive enhancement?', 'Inline errors, on top of a form that already works',
+  ['A page that needs JavaScript to show any text', 'A form with no `action` at all', 'Links that only work on hover'],
+  'The plain form works for everyone. JavaScript only makes it nicer.');
+tf('Progressive enhancement builds a page that works without JavaScript, then improves it with JavaScript.', true, 'If a script fails, is blocked or is slow, the site still works.');
+
+at('deploy', 'Keep private code out of the web root');
+mc('Which folder’s files can be requested by URL?', 'The web root, such as `public/`',
+  ['The folder above it', 'Your home folder', 'The folder PHP is installed in'], 'Everything in it can be fetched. Keep config and helpers one level up.');
+mc("How should a page include a config file kept one level above the web root?", "`require __DIR__ . '/../config.php';`",
+  ["`require 'https://site/config.php';`", "`include 'config.php';` from any folder", '`<script src="config.php">`'],
+  '`__DIR__` is the folder of the current file, so the path works wherever the script is run from.');
+tf('Files outside the web root cannot be requested by URL.', true, 'The server only maps URLs to files inside the web root. PHP can still `require` the others.');
+
+at('deploy', 'Configuration and secrets');
+mc('Where should the real database password go?', 'A config file that git ignores',
+  ['A comment in the code', 'The README', 'A committed `config.example.php`'], 'The example file shows the shape with fake values. The real file stays off git.');
+mc('A password was pushed to a public repo. What must happen first?', 'Change the password',
+  ['Delete the commit', 'Make the repo private', 'Add the file to `.gitignore`'], 'It may already be copied. Cleaning the history comes after the password stops working.');
+
+at('deploy', 'Running locally');
+mc('Why keep `display_errors` on locally but off on the live site?', 'You need the errors; visitors must not see them',
+  ['It makes local code faster', 'Live servers cannot show errors', 'It changes the PHP version'], 'Live errors go to a log, where you can read them and visitors cannot.');
+tf('Your laptop and the live server should run the same PHP version.', true, 'Otherwise code can work on one and fail on the other.');
+
+at('deploy', 'Deploying with confidence');
+mc('Why do uploads by hand over SFTP count as an integrity risk?', 'Files can be missed or mixed with old ones',
+  ['SFTP is not encrypted', 'They make the site slower', 'They delete the live database tables on each upload'], 'Nobody can say exactly which version is live. Deploying one commit fixes that.');
+mc('Why try a deploy on a copy of the site first?', 'Problems show up where visitors cannot see them',
+  ['Copies run faster', 'PHP requires it', 'The live site cannot run tests'], 'A staging copy catches missing files and settings before the real site breaks.');
+tf('An automatic deploy should keep its SFTP password in the workflow file in the repo.', false, 'Put it in the repository’s secrets, which the workflow reads without showing.');
+
+at('deploy', 'HTTPS and production settings');
+mc('What does the `Strict-Transport-Security` header tell the browser?', 'Use HTTPS for this site from now on',
+  ['Block all scripts', 'Never cache the page', 'Let any other site put the page in a frame'], 'After one visit, the browser upgrades every request itself, even typed `http` links.');
+mc('Which header stops other sites from putting your page in a frame?', '`X-Frame-Options: DENY`',
+  ['`Content-Type: text/html`', '`Cache-Control: no-store`', '`Accept-Language: en`'], 'It blocks clickjacking. CSP’s `frame-ancestors` does the same job.');

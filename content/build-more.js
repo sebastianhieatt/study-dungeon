@@ -167,3 +167,74 @@ bug('Colours depend on the grid size. Tap the faulty line.', `// sigma is per ta
 int cells = count_water_cells(ray);
 float d = cells;
 c.x *= expf(-sigma.x * d);`, 3, 'd must be in tank widths too: `cells * h`.');
+
+// ---- Third batch: at least 8 questions per topic ----
+at('b-particles', 'Code: a circle every frame, with fps');
+mc('`esp_timer_get_time()` went up by 50,000 between frames. What is the frame rate?', '20 fps',
+  ['50 fps', '5 fps', '200 fps'], 'It counts microseconds: 50,000 µs is 0.05 s, and 1 / 0.05 = 20.');
+at('b-particles', 'Code: particles under gravity');
+mc('Gravity comes from angle θ as g_x = g sin θ and g_y = g cos θ. Which θ makes g_x = g?', 'π/2 radians',
+  ['90, as the code uses degrees', '0 radians', 'π radians'], '`sinf` and `cosf` take radians. Passing 90 would point gravity somewhere odd.');
+at('b-particles', 'Code: the round tank wall');
+mc('A particle sits exactly at the tank centre, so r = 0. What must the wall code do?', 'Skip it, as n = d / r would divide by zero',
+  ['Push it to the wall', 'Set its velocity to zero', 'Delete the particle, as it is stuck in the centre'], 'The centre is far from the wall, so nothing needs doing. Guard against r = 0 before dividing.');
+at('b-particles', 'Code: divergence and its tests');
+mc('A test fills u = x using the index i, not the cell centre (i − 0.5)h. What happens?', 'The field is h times too big, so the test fails',
+  ['Nothing changes', 'The divergence becomes 0', 'The program crashes when it reads past the array'], 'Positions must be in tank units. Using raw indices scales every value by 1/h.');
+at('b-particles', 'Code: choosing dt with CFL');
+mc('Why clamp dt to `dt_max`, such as 1/60 s?', 'Slow water would otherwise take huge steps',
+  ['To make the sim run faster', 'Because CFL needs it', 'So that dt is never exactly 0 when the water is still'], 'A tiny top speed gives a giant CFL step, which forces and walls cannot handle.');
+
+at('b-flip', 'Code: the staggered grid and cell labels');
+mc('In `grid_init`, when is a cell solid?', 'Its centre is more than 0.5 from (0.5, 0.5)',
+  ['Any corner is outside the circle', 'It holds no particles', 'It is on row 0 or column 0, at the border of the grid'], 'The test uses the cell centre ((i + 0.5)h, (j + 0.5)h) against the round tank.');
+at('b-flip', 'Code: particles to grid and back (FLIP/PIC)');
+mc('Why is `prev_u` copied before the pressure solve?', 'FLIP needs the change the solve made',
+  ['PIC needs the old value', 'To undo the pressure solve if it fails to converge', 'The solve reads it as input'], 'FLIP adds u − prev_u to each particle. Without the copy, that change is lost.');
+at('b-flip', 'Code: the pressure solve on fluid cells');
+mc('A fluid cell has `st == 0`. What does the solver do?', 'Skip it: no face can move',
+  ['Divide by 1 instead', 'Set its pressure to 1', 'Mark it as air, so the pressure there is 0'], 'Every neighbour is solid, so there is nowhere for water to go.');
+at('b-flip', 'Code: keeping the water’s volume');
+mc('What cell size does the hash grid use for particles of radius r?', '2r, so overlaps sit in the same or next cell',
+  ['r', 'One grid cell h', '4r'], 'Two particles can only overlap when closer than 2r, so checking the 3 × 3 block around a particle finds every pair.');
+
+at('b-board', 'Code: the QMI8658 driver');
+mc('At ±4 g, the raw accelerometer reads 8192. What is that in m/s²?', '9.81',
+  ['4', '39.24', '1'], '8192 counts are 1 g at this range: 8192 × 9.81 / 8192.');
+at('b-board', 'Code: tilt and spin forces in the sim');
+mc('Why is α worked out from the filtered ω, not the raw one?', 'Differencing makes noise far worse',
+  ['Raw ω has the wrong units', 'The raw gyro gives degrees', 'Filters change the sign'], 'Dividing small noisy changes by a small Δt gives huge spikes. Filter first, and filter α again.');
+at('b-board', 'Code: the FLIP sim on the board');
+mc('Why print the free heap at start-up?', 'To see how much room the buffers left',
+  ['To speed up allocation', 'The watchdog needs it to know the board started well', 'To free unused memory'], 'It shows at once whether a bigger grid or more particles would still fit.');
+at('b-board', 'Code: simulate on one core, render on the other');
+mc('How long should the lock be held?', 'Only for the swap of buffer indices',
+  ['For the whole render', 'For the whole sim step', 'For the whole frame, so nothing changes while drawing'], 'A short lock means neither core waits for the other’s real work.');
+
+at('b-3d', 'Code: 3D grid and trilinear transfers');
+mc('In 3D, which parts of the accelerometer reading go into gravity?', 'x, y and z',
+  ['Only x and y', 'Only z', 'None, it is fixed'], 'The 2D sim drops z. In 3D the whole vector matters.');
+at('b-3d', 'Code: 7-point pressure solve and 3D tests');
+mc('Why may the 3D solve need more iterations than the 2D one?', 'Changes must spread across far more cells',
+  ['Floats are less exact in 3D', 'The over-relaxation must be 1', 'Six faces cancel out, so each sweep does half as much'], 'A pressure change travels about one cell per sweep, and 3D grids have many more cells to reach.');
+at('b-3d', 'Code: one ray per pixel');
+mc('With fov = 90°, what is t = tan(fov/2)?', '1',
+  ['0.5', '1.57', '0'], 'tan 45° = 1. Pass radians to `tanf`: π/4.');
+mc('How often does `camera_init` run?', 'Once, as the camera is fixed to the tank',
+  ['Once per pixel', 'Once per frame', 'Whenever the board tilts, as the light changes then'], 'The camera never moves relative to the screen, so the basis is built once.');
+at('b-3d', 'Code: finding the surface and its normal');
+mc('Which density value marks the water surface in `march`?', '0.5',
+  ['0', '1', 'The rest density'], 'The surface is where the density crosses 0.5, going from below to above.');
+
+at('b-light', 'Code: diffuse and specular light');
+mc('What colour is the specular highlight added as?', 'White, on top of the base colour',
+  ['The water’s base colour', 'Black', 'The ambient colour'], 'A highlight is the light’s own colour reflected, so it is added as white.');
+at('b-light', 'Code: gamma, dithering, RGB565 and shadows');
+mc('Why add a Bayer threshold before cutting to 5 or 6 bits?', 'To hide banding in smooth gradients',
+  ['To sharpen edges', 'To save memory', 'To make soft shadows without casting extra rays'], 'Few levels give visible bands. Small patterned offsets turn them into fine texture.');
+at('b-light', 'Code: reflect, refract and Fresnel');
+mc('What does the pre-baked `env` image show?', 'The container, seen from the tank centre in every direction',
+  ['The water surface', 'The previous frame', 'A sky photo'], 'Baked once on the desktop, it gives reflections without tracing more rays.');
+at('b-light', 'Code: water colour by depth (and foam)');
+mc('Where does the cheap foam go?', 'Near the surface, where particles move fast',
+  ['On every wall', 'Where the water is deepest', 'Only in still water'], 'Fast particles near the surface mark splashes, so they are whitened.');
