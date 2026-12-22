@@ -49,7 +49,7 @@ The game notes a topic when you get a question wrong, even if a shield saved you
 
 ### Camp
 
-Camp ranks the units and topics you struggle with most, based on your last 10 answers in each topic. Open a topic to read the questions you missed with their explanations, or tap **Practise** for 5 questions with no hearts at stake.
+Camp ranks the units and topics you struggle with most, based on your last 10 answers in each topic. Open a topic to read the questions you missed with their explanations, or tap **Practise** for 5 questions with no hearts at stake. On 164 topics, two or three of the five are fresh versions of a question, with new numbers or letters each time, so you practise the rule and not the answer you remember. These only appear in camp.
 
 ## Updates
 
@@ -85,6 +85,16 @@ In a `-combo` file, put `combo([...])` before each question and name the topics 
 ```js
 combo(['ownership/RAII', 'ownership/Move']);
 mc('Question?', 'Right answer', ['Wrong', 'Wrong', 'Wrong'], 'Why.');
+```
+
+A `-gen` file holds the practice generators. Each one picks fresh values and works out the answer itself, with wrong options from common mistakes:
+
+```js
+at('physics', 'Timesteps and stability (CFL)');
+gen('cfl', (r) => {
+  const h = r.pick([0.01, 0.02]), u = r.int(1, 5);
+  return r.mc(`h = ${h}, top speed ${u}. Largest Δt?`, `${h / u} s`, [`${h * u} s`, `${u / h} s`, `${h} s`], 'Δt ≤ h / u.');
+});
 ```
 
 Then run:

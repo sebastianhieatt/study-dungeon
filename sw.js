@@ -5,6 +5,7 @@ const FILES = [
   'content/cs1.js', 'content/cs2.js', 'content/webdev.js', 'content/design.js', 'content/fluid.js', 'content/build.js',
   'content/cs1-more.js', 'content/cs2-more.js', 'content/webdev-more.js', 'content/design-more.js', 'content/fluid-more.js', 'content/build-more.js',
   'content/cs1-combo.js', 'content/cs2-combo.js', 'content/webdev-combo.js', 'content/design-combo.js', 'content/fluid-combo.js', 'content/build-combo.js',
+  'content/cs1-gen.js', 'content/cs2-gen.js', 'content/webdev-gen.js', 'content/design-gen.js', 'content/fluid-gen.js', 'content/build-gen.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

@@ -6,6 +6,7 @@ for (const f of ['cs1', 'cs2', 'webdev', 'design', 'fluid', 'build']) {
   require(`../content/${f}.js`);
   require(`../content/${f}-more.js`);
   require(`../content/${f}-combo.js`);
+  require(`../content/${f}-gen.js`);
 }
 
 const TYPES = { mc: 'multiple choice', tf: 'true/false', out: 'code output', bug: 'bug hunt', order: 'ordering', match: 'matching' };

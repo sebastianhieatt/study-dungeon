@@ -8,6 +8,7 @@ for (const f of ['cs1', 'cs2', 'webdev', 'design', 'fluid', 'build']) {
   require(`../content/${f}.js`);
   require(`../content/${f}-more.js`);
   require(`../content/${f}-combo.js`);
+  require(`../content/${f}-gen.js`);
 }
 
 // ---- Content ----
@@ -73,7 +74,7 @@ for (const q of combos) {
 // ---- Rules ----
 const right = (q) => q.type === 'bug' ? q.line : q.type === 'order' ? q.steps : q.type === 'match' ? q.pairs.map((p) => p[1]) : q.right;
 const play = (state, ok) => {
-  const res = Game.answer(state, ok ? right(Game.QUESTIONS[state.run.current]) : null);
+  const res = Game.answer(state, ok ? right(Game.ask(state.run.current)) : null);
   if (!res.over) Game.nextQuestion(state);
   return res;
 };
@@ -298,13 +299,49 @@ const topicKey = Object.keys(Game.TOPICS)[0];
 Game.startPractice(s, topicKey);
 const goldBefore = s.gold;
 for (let i = 0; i < Game.PRACTICE; i++) {
-  assert(Game.QUESTIONS[s.run.current].key === topicKey && !Game.QUESTIONS[s.run.current].combo);
+  assert(Game.ask(s.run.current).key === topicKey && !Game.ask(s.run.current).combo);
   res = play(s, i > 0);
 }
 assert(res.over === 'done' && s.gold === goldBefore && s.run.hearts === 3);
+assert(!Object.keys(s.seen).some((id) => /^gen\/.+\/\d+$/.test(id)), 'the save records a generator once, not every seed');
 assert.strictEqual(JSON.stringify(Game.restore(JSON.parse(JSON.stringify(s))).run), saved, 'closing the app mid-practice keeps the dungeon run');
 Game.endRun(s);
 assert(JSON.stringify(s.run) === saved && !s.parked);
+
+// Generators: valid questions over many seeds, only in camp practice.
+const gens = Object.values(Game.GENS);
+assert(gens.length >= 150, 'generators: ' + gens.length);
+for (const g of gens) {
+  for (let seed = 1; seed <= 40; seed++) {
+    const q = Game.make(g.id, seed * 7919);
+    const text = [q.q, q.why, ...(q.type === 'out' ? [] : q.options || [])].join(' '); // code output may truly print NaN
+    assert(!/undefined|NaN|Infinity/.test(text), q.id);
+    if (q.type !== 'tf') assert(q.options.length === 4 && new Set(q.options).size === 4 && q.options.includes(q.right), q.id);
+    assert((q.code || '').split('\n').every((l) => l.length <= 48), 'code wider than 48: ' + q.id);
+    assert(Game.TOPICS[q.key].gens.includes(g) && JSON.stringify(Game.ask(q.id)) === JSON.stringify(q), q.id);
+  }
+}
+const genTopic = Object.keys(Game.TOPICS).find((k) => Game.TOPICS[k].gens.length);
+const plainTopic = Object.keys(Game.TOPICS).find((k) => !Game.TOPICS[k].gens.length);
+for (let round = 0; round < 30; round++) {
+  s = Game.newState();
+  Game.startPractice(s, genTopic);
+  for (let i = 0; i < Game.PRACTICE; i++) play(s, i % 2 === 0);
+  const made = s.run.used.filter((id) => id.startsWith('gen/')).length;
+  assert(made >= 2 && made <= 3, 'practice mixes in 2 or 3 fresh versions, got ' + made);
+  s = Game.newState();
+  Game.startPractice(s, plainTopic);
+  for (let i = 0; i < Game.PRACTICE; i++) res = play(s, true);
+  assert(res.over === 'done' && !s.run.used.some((id) => id.startsWith('gen/')));
+  for (const start of [() => Game.startRun(s, first.id), () => Game.startEndless(s, wings)]) {
+    s = Game.newState();
+    start();
+    for (let i = 0; i < 12 && !s.run.over; i++) {
+      assert(!s.run.current.startsWith('gen/'), 'generated questions stay in camp practice');
+      play(s, true);
+    }
+  }
+}
 
 // Saves from before topics were tracked, and empty storage.
 const [qa, qb] = first.questions;

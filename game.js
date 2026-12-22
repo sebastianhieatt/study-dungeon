@@ -3,7 +3,9 @@
   const WINGS = [];
   const FLOORS = [];
   const QUESTIONS = {};
-  const TOPICS = {}; // 'floor/Topic name' -> { key, floor, name, questions, combos }
+  const TOPICS = {}; // 'floor/Topic name' -> { key, floor, name, questions, combos, gens }
+  const GENS = {}; // 'floor/name' -> { name, key, make }: practice-only question generators
+  const MADE = {}; // generated questions met this session, by id
 
   // ---- Content helpers, used by content/*.js ----
 
@@ -27,7 +29,7 @@
     const f = FLOORS[FLOORS.length - 1];
     f.topics.push({ name, why, rework: rework || '' });
     const key = f.id + '/' + name;
-    cursor = TOPICS[key] = { key, floor: f.id, name, questions: [], combos: [] };
+    cursor = TOPICS[key] = { key, floor: f.id, name, questions: [], combos: [], gens: [] };
   }
   let cursor = null;
   // Adds the next questions to a topic that already exists.
@@ -78,6 +80,55 @@
     f.questions.push(q);
     cursor.questions.push(q);
   }
+  // A generator makes fresh versions of a question for camp practice only.
+  // make(r) uses r.int, r.pick, r.mc, r.out and r.tf, and must give 3 distinct wrong options.
+  function gen(name, make) {
+    const id = cursor.floor + '/' + name;
+    if (GENS[id] || !cursor.gens) throw new Error('Bad generator: ' + id);
+    cursor.gens.push(GENS[id] = { id, name, key: cursor.key, make });
+  }
+  // Seeded, so an id like 'gen/fluid/euler/123' always rebuilds the same question.
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const choices = (right, wrong) => {
+    const opts = [String(right)];
+    for (const w of wrong) if (opts.length < 4 && !opts.includes(String(w))) opts.push(String(w));
+    if (opts.length < 4) throw new Error('Generator gave too few options: ' + opts);
+    return opts;
+  };
+  function make(genId, seed) {
+    const g = GENS[genId];
+    const id = 'gen/' + genId + '/' + seed;
+    if (!g) return null;
+    if (MADE[id]) return MADE[id];
+    const rnd = seeded(seed ^ parseInt(hash(genId), 36));
+    const r = {
+      int: (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1)),
+      pick: (list) => list[Math.floor(rnd() * list.length)],
+      mc: (q, right, wrong, why) => ({ type: 'mc', q, options: choices(right, wrong), right: String(right), why }),
+      out: (q, code, right, wrong, why) => ({ type: 'out', q, code, options: choices(right, wrong), right: String(right), why }),
+      tf: (q, truth, why) => ({ type: 'tf', q, options: ['True', 'False'], right: truth ? 'True' : 'False', why }),
+    };
+    const t = TOPICS[g.key];
+    const f = floorById(t.floor);
+    const q = Object.assign(g.make(r), { id, src: 'gen/' + genId, gen: true, key: t.key, keys: [t.key], floor: f.id, wing: f.wing,
+      topic: f.topics.findIndex((x) => x.name === t.name) });
+    return (MADE[id] = q);
+  }
+  // Any question by id: written ones, or generated ones rebuilt from their seed.
+  function ask(id) {
+    if (QUESTIONS[id]) return QUESTIONS[id];
+    const m = /^gen\/(.+)\/(\d+)$/.exec(id || '');
+    return m ? make(m[1], +m[2]) : undefined;
+  }
+
   const mc = (q, right, wrong, why) => add({ type: 'mc', q, options: [right, ...wrong], right, why });
   const tf = (q, truth, why) =>
     add({ type: 'tf', q, options: ['True', 'False'], right: truth ? 'True' : 'False', why });
@@ -172,7 +223,7 @@
       run.mode = run.mode || 'floor';
       run.trouble = run.trouble || {};
       // A content update may have removed the question a saved run was on.
-      if (run.over || !QUESTIONS[run.current] || (run.mode === 'floor' && !floorById(run.floor))) state.run = null;
+      if (run.over || !ask(run.current) || (run.mode === 'floor' && !floorById(run.floor))) state.run = null;
       // Saves from before bosses had health counted hits instead.
       else if (run.boss === undefined) {
         const hits = run.mode === 'floor' ? run.hits - MONSTERS : run.bossHits;
@@ -301,7 +352,7 @@
     rng = rng || Math.random;
     const pick = (list) => list[Math.floor(rng() * list.length)];
     const run = state.run;
-    const last = QUESTIONS[run.current];
+    const last = ask(run.current);
     const age = (q) => (state.seen[q.id] ? state.seen[q.id].last : 0);
     const use = (q) => {
       run.current = q.id;
@@ -309,6 +360,16 @@
       run.used = [...run.used, q.id].slice(-Object.keys(QUESTIONS).length);
       return q;
     };
+    // Practice mixes in generated versions: about half the round, and at least 2 when a topic has generators.
+    const gens = run.mode === 'practice' ? TOPICS[run.key].gens : [];
+    if (gens.length) {
+      const made = run.used.filter((id) => id.startsWith('gen/')).length;
+      const left = PRACTICE - (run.hits + run.misses);
+      if (made < 3 && (rng() < 0.5 || left <= 2 - made)) {
+        const g = pick(prefer(gens, (x) => !last || last.src !== 'gen/' + x.id));
+        return use(make(g.id, Math.floor(rng() * 1e9)));
+      }
+    }
     enterBoss(run, rng);
     const combos = comboPool(run, rng);
     if (combos.length) {
@@ -354,8 +415,10 @@
   // Files a result under its question and topic. result: C clean, H helped, W wrong.
   function record(state, q, result, rng) {
     const now = ++state.tick;
-    state.seen[q.id] = { last: now, missed: result === 'W' };
-    if (result === 'H') state.seen[q.id].helped = true;
+    // Generated versions are filed under their generator, so the save does not grow with every seed.
+    const seenId = q.src || q.id;
+    state.seen[seenId] = { last: now, missed: result === 'W' };
+    if (result === 'H') state.seen[seenId].helped = true;
     // A miss on a combined question counts for each topic, but less, since only one may be the problem.
     const rise = (result === 'W' ? 3 : 2) - (q.combo ? 1 : 0);
     for (const key of q.keys) {
@@ -371,7 +434,7 @@
   // Applies an answer and returns what happened. The caller then calls nextQuestion unless run.over.
   function answer(state, given, rng) {
     const run = state.run;
-    const q = QUESTIONS[run.current];
+    const q = ask(run.current);
     const right = grade(q, given);
     const helped = right && !!run.burnt;
     const res = { right, helped, crit: false, gold: 0, xp: 0, blocked: false, healed: false, bossDown: false, over: null,
@@ -513,7 +576,7 @@
   // Returns the two wrong options to remove, or null if the scroll does not apply.
   function useScroll(state, rng) {
     const run = state.run;
-    const q = QUESTIONS[run.current];
+    const q = ask(run.current);
     if (!state.items.scroll || run.burnt || moveOf(run) === 'scramble' || !['mc', 'out'].includes(q.type)) return null;
     state.items.scroll--;
     return (run.burnt = shuffle(q.options.filter((o) => o !== q.right), rng).slice(0, 2));
@@ -528,9 +591,9 @@
     return a;
   }
 
-  Object.assign(root, { wing, floor, topic, at, combo, mc, tf, out, bug, order, match });
+  Object.assign(root, { wing, floor, topic, at, combo, gen, mc, tf, out, bug, order, match });
   root.Game = {
-    WINGS, FLOORS, QUESTIONS, TOPICS, MONSTERS, BOSS_HP, FINAL_HP, BOSSES, ROOMS_PER_BOSS, PRACTICE, SHOP, MAX_ITEMS, LOOKS,
+    WINGS, FLOORS, QUESTIONS, TOPICS, GENS, ask, make, MONSTERS, BOSS_HP, FINAL_HP, BOSSES, ROOMS_PER_BOSS, PRACTICE, SHOP, MAX_ITEMS, LOOKS,
     grade, newState, restore, xpFor, level, maxHearts, floorById, unlocked, finalOpen, moveOf, buy, buyLook, wear,
     startRun, startEndless, startFinal, startPractice, endRun, nextQuestion, inBoss, answer, struggled, campReport,
     usePotion, useShield, useScroll, shuffle,

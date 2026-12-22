@@ -363,7 +363,7 @@
   // ---- Fight ----
   function fight() {
     const run = state.run;
-    const q = Game.QUESTIONS[run.current];
+    const q = Game.ask(run.current);
     const wing = wingOf(q.floor);
     const boss = run.boss; // stays readable after it falls, when the run has moved on
     const move = Game.moveOf(run);
