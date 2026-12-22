@@ -49,7 +49,7 @@ The game notes a topic when you get a question wrong, even if a shield saved you
 
 ### Camp
 
-Camp ranks the units and topics you struggle with most, based on your last 10 answers in each topic. Open a topic to read the questions you missed with their explanations, or tap **Practise** for 5 questions with no hearts at stake. On 164 topics, two or three of the five are fresh versions of a question, with new numbers or letters each time, so you practise the rule and not the answer you remember. These only appear in camp.
+Camp ranks the units and topics you struggle with most, based on your last 10 answers in each topic. Open a topic to read the questions you missed with their explanations, or tap **Practise** for 5 questions with no hearts at stake. On 143 of the 219 topics, two or three of the five are fresh versions of a question, with new numbers or letters each time, so you practise the rule and not the answer you remember. These only appear in camp.
 
 ## Updates
 
